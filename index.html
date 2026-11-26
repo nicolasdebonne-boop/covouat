@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0284c7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <link id="dynamic-manifest" rel="manifest" />
   <title>Covouat’🚗 — Covoiturage & Points</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -387,6 +388,9 @@
         </div>
         <p class="text-xs text-slate-600 leading-relaxed">
           La synchronisation Google Drive est préconfigurée via votre script <span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">Apps Script</span>. Les prénoms, choix et scores sont enregistrés et partagés automatiquement entre les membres.
+        </p>
+        <p id="pwa-env-hint" class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          Astuce Chrome Android : l'installation d'application nécessite une adresse HTTPS (ex. GitHub Pages) hors navigation privée.
         </p>
       </div>
     </section>
@@ -1518,41 +1522,51 @@
           `;
         }).join('');
 
-        const driverSelectorsHtml = activeAdminDayPlan.groups.map(grp => {
-          if (grp.participants.length < 2) return '';
-          const overrideKey = `${activeAdminDayPlan.day.isoDate}|${grp.mode}`;
-          const currentOverride = (state.driverOverrides && state.driverOverrides[overrideKey]) || '';
-          return `
-            <div class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-800">Conducteur ${grp.modeLabel} :</span>
-              <select
-                onchange="setDriverOverride('${activeAdminDayPlan.day.isoDate}', '${grp.mode}', this.value)"
-                class="px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-slate-800"
-              >
-                <option value="">Auto (score min : ${escapeHtml(getMemberName(grp.driverId))})</option>
-                ${grp.participants.map(pid => `
-                  <option value="${pid}" ${currentOverride === pid ? 'selected' : ''}>
-                    ${escapeHtml(getMemberName(pid))}
-                  </option>
-                `).join('')}
-              </select>
-            </div>
-          `;
-        }).filter(Boolean).join('');
+        const driverOverridesHtml = activeAdminDayPlan.groups
+          .filter(grp => grp.participants.length >= 2)
+          .map(grp => {
+            const overrideKey = `${activeAdminDayPlan.day.isoDate}|${grp.mode}`;
+            const currentOverride = (state.driverOverrides && state.driverOverrides[overrideKey]) || '';
+            const optionsHtml = [
+              `<option value="">Automatique (score le plus bas)</option>`,
+              ...grp.participants.map(pid => {
+                const selected = currentOverride === pid ? 'selected' : '';
+                return `<option value="${pid}" ${selected}>${escapeHtml(getMemberName(pid))}</option>`;
+              })
+            ].join('');
+
+            return `
+              <div class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-950">🚘 Conducteur ${grp.modeLabel}</span>
+                <select
+                  onchange="setDriverOverride('${activeAdminDayPlan.day.isoDate}', '${grp.mode}', this.value)"
+                  class="px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-slate-800"
+                >
+                  ${optionsHtml}
+                </select>
+              </div>
+            `;
+          }).join('');
 
         document.getElementById('admin-day-editor').innerHTML = `
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">${activeAdminDayPlan.day.fullLabel}</h3>
-            <span class="text-[11px] font-semibold text-slate-500">Recalcul automatique des points</span>
+            <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
+              Recalcul auto
+            </span>
           </div>
           <div class="space-y-2">${memberRowsHtml}</div>
-          ${driverSelectorsHtml ? `<div class="pt-2 border-t border-slate-100 space-y-2">${driverSelectorsHtml}</div>` : ''}
+          ${
+            driverOverridesHtml
+              ? `<div class="pt-2 border-t border-slate-100 space-y-2">${driverOverridesHtml}</div>`
+              : ''
+          }
         `;
       }
     }
 
-    function selectAdminDay(idx) {
-      selectedAdminDayIndex = idx;
+    function selectAdminDay(dayIndex) {
+      selectedAdminDayIndex = dayIndex;
       renderAll();
     }
 
@@ -1561,41 +1575,101 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    let toastTimer = null;
-    function showToast(msg) {
+    let toastTimeout = null;
+    function showToast(message) {
       const box = document.getElementById('toast-box');
-      const txt = document.getElementById('toast-message');
-      if (!box || !txt) return;
-      txt.textContent = msg;
+      const msgEl = document.getElementById('toast-message');
+      if (!box || !msgEl) return;
+      msgEl.textContent = message;
       box.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
         box.classList.add('hidden');
-      }, 2600);
+      }, 2800);
     }
 
-    // PWA Installation Android
+    // PWA Installation Android (Manifest dynamique + Service Worker en contexte sécurisé)
+    function setupAndroidPwa() {
+      const envHint = document.getElementById('pwa-env-hint');
+      const isHttpContext = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+      if (!isHttpContext && envHint) {
+        envHint.textContent = `Mode actuel (${window.location.protocol || 'aperçu'}) : Chrome n'autorise pas l'installation d'appli sur un fichier local ou un aperçu. Hébergez la page en HTTPS (ex. GitHub Pages) puis ouvrez-la dans Chrome Android.`;
+      }
+
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#0284c7"/><text x="96" y="124" font-size="96" text-anchor="middle">🚗</text></svg>`;
+        const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+        const manifestObj = {
+          name: 'Covouat’🚗 — Covoiturage & Points',
+          short_name: 'Covouat’🚗',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0284c7',
+          icons: [
+            {
+              src: iconUrl,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              purpose: 'any'
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('dynamic-manifest');
+        if (manifestLink) {
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+        }
+      } catch (e) {
+        console.warn('Manifest PWA non généré:', e);
+      }
+
+      if (isHttpContext && 'serviceWorker' in navigator) {
+        const swCode = `
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch((err) => {
+          console.warn('Enregistrement Service Worker ignoré:', err);
+        });
+      }
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
     });
 
     function triggerInstallPrompt() {
+      const isHttpContext = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         deferredInstallPrompt.userChoice.then(() => {
           deferredInstallPrompt = null;
         });
+      } else if (!isHttpContext) {
+        showToast('Ouvrez le lien HTTPS (ex. GitHub Pages) dans Chrome Android');
       } else {
-        showToast('Menu Android (⋮) → « Ajouter à l’écran d’accueil »');
+        showToast('Menu Chrome (⋮) → « Installer l’application » ou « Ajouter à l’écran d’accueil »');
       }
     }
 
     // Initialisation au chargement
     window.addEventListener('DOMContentLoaded', () => {
+      setupAndroidPwa();
       loadInitialState();
       renderAll();
       pullFromGoogleDrive(state.groupCode, true);
