@@ -774,6 +774,8 @@
         ? remotePayload.state
         : remotePayload;
 
+      const remoteUpdatedAt = Number(remotePayload.updatedAt || payloadState.updatedAt || 0);
+
       if (typeof payloadState.groupName === 'string' && payloadState.groupName.trim()) {
         state.groupName = payloadState.groupName.trim();
       }
@@ -789,13 +791,13 @@
       if (payloadState.driverOverrides && typeof payloadState.driverOverrides === 'object') {
         state.driverOverrides = { ...state.driverOverrides, ...payloadState.driverOverrides };
       }
-      if (Number(payloadState.updatedAt || remotePayload.updatedAt || 0) > Number(state.updatedAt || 0)) {
-        state.updatedAt = Number(payloadState.updatedAt || remotePayload.updatedAt || Date.now());
+      if (remoteUpdatedAt > Number(state.updatedAt || 0)) {
+        state.updatedAt = remoteUpdatedAt;
       }
     }
 
     function saveLocalState() {
-      state.updatedAt = Date.now();
+      if (!state.updatedAt) state.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
@@ -803,26 +805,83 @@
       }
     }
 
+    function fetchJsonpDrive(url, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const cbName = `covouatDriveCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        const sep = url.includes('?') ? '&' : '?';
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try {
+            delete window[cbName];
+          } catch (e) {
+            window[cbName] = undefined;
+          }
+        };
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            reject(new Error('JSONP timeout'));
+          }
+        }, timeoutMs);
+
+        window[cbName] = (data) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve(data);
+          }
+        };
+
+        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
+        script.onerror = () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error('JSONP script error'));
+          }
+        };
+        document.body.appendChild(script);
+      });
+    }
+
     async function pushToGoogleDrive(silent = true) {
-      if (!DRIVE_SCRIPT_URL || !state.groupCode) return;
+      if (!DRIVE_SCRIPT_URL || !state.groupCode) return false;
+      state.updatedAt = Date.now();
+      saveLocalState();
       try {
         const endpoint = `${DRIVE_SCRIPT_URL}${DRIVE_SCRIPT_URL.includes('?') ? '&' : '?'}code=${encodeURIComponent(state.groupCode)}`;
         const response = await fetch(endpoint, {
           method: 'POST',
+          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             groupCode: state.groupCode,
-            updatedAt: state.updatedAt || Date.now(),
+            updatedAt: state.updatedAt,
             state
           })
         });
+        // En mode no-cors, response.type est 'opaque' : on attend un court instant puis on vérifie la lecture
+        if (response && response.type === 'opaque') {
+          updateSyncStatus('☁️ Envoyé vers Google Drive', 'text-emerald-700');
+          if (!silent) showToast('Enregistré sur Google Drive');
+          return true;
+        }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         updateSyncStatus('☁️ Synchronisé avec Google Drive', 'text-emerald-700');
         if (!silent) showToast('Enregistré sur Google Drive');
+        return true;
       } catch (err) {
         console.warn('Erreur envoi Google Drive:', err);
         updateSyncStatus('📱 Sauvegardé localement (Drive en attente)', 'text-amber-700');
         if (!silent) showToast('Enregistré en local (connexion Drive en attente)');
+        return false;
       }
     }
 
@@ -832,15 +891,25 @@
       isSyncingRemote = true;
       updateSyncStatus('🔄 Synchronisation Google Drive...', 'text-brand-700');
       try {
-        const endpoint = `${DRIVE_SCRIPT_URL}${DRIVE_SCRIPT_URL.includes('?') ? '&' : '?'}code=${encodeURIComponent(targetCode)}`;
-        const response = await fetch(endpoint, { method: 'GET' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
+        let data = null;
+        const endpoint = `${DRIVE_SCRIPT_URL}${DRIVE_SCRIPT_URL.includes('?') ? '&' : '?'}code=${encodeURIComponent(targetCode)}&_t=${Date.now()}`;
+
+        try {
+          const response = await fetch(endpoint, { method: 'GET', cache: 'no-store' });
+          if (response.ok) {
+            data = await response.json();
+          }
+        } catch (fetchErr) {
+          // Repli JSONP lorsque l'accès direct fetch est bloqué côté navigateur
+          data = await fetchJsonpDrive(endpoint);
+        }
+
         if (data && (data.state || data.members)) {
           const remoteTs = Number(data.updatedAt || (data.state && data.state.updatedAt) || 0);
           const localTs = Number(state.updatedAt || 0);
           const codeMatches = String((data.groupCode || (data.state && data.state.groupCode) || targetCode)).toUpperCase() === targetCode;
-          if (codeMatches && (remoteTs >= localTs || codeOverride)) {
+
+          if (codeMatches && (remoteTs > localTs || codeOverride || !silent)) {
             applyRemoteState(data);
             state.groupCode = targetCode;
             saveLocalState();
@@ -855,7 +924,7 @@
       } catch (err) {
         console.warn('Erreur lecture Google Drive:', err);
         updateSyncStatus('📱 Mode local actif', 'text-slate-600');
-        if (!silent) showToast('Impossible de joindre Google Drive pour le moment');
+        if (!silent) showToast('Vérifiez que l’Apps Script est déployé « Tout le monde »');
         return false;
       } finally {
         isSyncingRemote = false;
@@ -863,14 +932,16 @@
     }
 
     function persistAndSync(silent = true) {
+      state.updatedAt = Date.now();
       saveLocalState();
       pushToGoogleDrive(silent);
     }
 
     async function forceSyncNow(showFeedback = true) {
-      const pushed = await pushToGoogleDrive(true);
-      await pullFromGoogleDrive(state.groupCode, !showFeedback);
-      if (showFeedback && pushed !== false) {
+      await pushToGoogleDrive(true);
+      await new Promise(resolve => setTimeout(resolve, 450));
+      const pulled = await pullFromGoogleDrive(state.groupCode, !showFeedback);
+      if (showFeedback && pulled) {
         showToast('Synchronisation terminée');
       }
     }
