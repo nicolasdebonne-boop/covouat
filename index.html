@@ -539,29 +539,82 @@
     let unsubscribeSnapshot = null;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'covouat-app';
 
+    function isPlaceholderMemberList(members) {
+      if (!Array.isArray(members) || members.length === 0) return true;
+      const defaultNames = ['conducteur 1', 'conducteur 2', 'conducteur 3', 'conducteur 4'];
+      return members.every(m => defaultNames.includes(String((m && m.name) || '').trim().toLowerCase()));
+    }
+
     function mergeMembersWithTimestamp(localMembers, remoteMembers) {
       const map = new Map();
-      const addList = (list) => {
+      const localIsPlaceholder = isPlaceholderMemberList(localMembers);
+      const remoteIsPlaceholder = isPlaceholderMemberList(remoteMembers);
+
+      const addList = (list, isFromRemote) => {
         if (!Array.isArray(list)) return;
         list.forEach(m => {
           if (!m || !m.id) return;
           const prev = map.get(m.id);
           const mTs = Number(m.nameUpdatedAt || 0);
+          const candidateIsPlaceholder = isPlaceholderMemberList([m]);
+
           if (!prev) {
-            map.set(m.id, { ...m, nameUpdatedAt: mTs || Date.now() });
+            map.set(m.id, {
+              ...m,
+              nameUpdatedAt: mTs || Date.now(),
+              _isPlaceholder: candidateIsPlaceholder,
+              _fromRemote: isFromRemote
+            });
           } else {
             const prevTs = Number(prev.nameUpdatedAt || 0);
+            // Si le candidat courant est un placeholder ("Conducteur 1..4") et que l'existant a un vrai nom, garder le vrai nom
+            if (candidateIsPlaceholder && !prev._isPlaceholder && prev.name) {
+              return;
+            }
+            // Si l'existant est un placeholder et le candidat a un vrai nom, prendre le vrai nom
+            if (prev._isPlaceholder && !candidateIsPlaceholder && m.name) {
+              map.set(m.id, {
+                ...prev,
+                ...m,
+                nameUpdatedAt: Math.max(mTs, prevTs, Date.now()),
+                _isPlaceholder: false,
+                _fromRemote: isFromRemote
+              });
+              return;
+            }
+
             if (mTs > prevTs) {
-              map.set(m.id, { ...prev, ...m, nameUpdatedAt: mTs });
-            } else if (mTs === prevTs && m.name) {
-              map.set(m.id, { ...prev, name: m.name });
+              map.set(m.id, {
+                ...prev,
+                ...m,
+                nameUpdatedAt: mTs,
+                _isPlaceholder: candidateIsPlaceholder,
+                _fromRemote: isFromRemote
+              });
+            } else if (mTs === prevTs && m.name && !candidateIsPlaceholder) {
+              map.set(m.id, {
+                ...prev,
+                name: m.name,
+                _isPlaceholder: false,
+                _fromRemote: isFromRemote
+              });
+            } else if (!prev._fromRemote && isFromRemote && !candidateIsPlaceholder && (localIsPlaceholder || !remoteIsPlaceholder)) {
+              map.set(m.id, {
+                ...prev,
+                ...m,
+                nameUpdatedAt: Math.max(mTs, prevTs),
+                _isPlaceholder: false,
+                _fromRemote: true
+              });
             }
           }
         });
       };
-      addList(localMembers);
-      addList(remoteMembers);
-      return Array.from(map.values());
+
+      addList(localMembers, false);
+      addList(remoteMembers, true);
+
+      return Array.from(map.values()).map(({ _isPlaceholder, _fromRemote, ...clean }) => clean);
     }
 
     function mergeWeeksData(localWeeks, remoteWeeks) {
@@ -600,9 +653,13 @@
         ? mergeWeeksData(cur.weeks, payload.weeks)
         : (payload.weeks || {});
 
+      const incomingGroupName = payload.groupName && !String(payload.groupName).startsWith('Covouat’🚗 (COV-')
+        ? payload.groupName
+        : (cur.groupName || payload.groupName || 'Covouat’🚗 Équipe');
+
       window.appState = {
         ...cur,
-        groupName: payload.groupName || cur.groupName || 'Covouat’🚗 Équipe',
+        groupName: incomingGroupName,
         groupCode: payload.groupCode || cur.groupCode,
         isAdmin: sameGroup ? Boolean(cur.isAdmin) : Boolean(payload.isAdmin),
         activeMemberId: mergedMembers.some(m => m.id === cur.activeMemberId)
@@ -625,6 +682,25 @@
       }
     };
 
+    window.fetchGroupCloudOnce = async function(groupCode) {
+      if (!db || !currentUser || !groupCode) return null;
+      try {
+        const { getDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'covouat_groups', groupCode);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const remote = snap.data();
+          if (remote && Array.isArray(remote.members) && !isPlaceholderMemberList(remote.members)) {
+            window.applyIncomingGroupPayload(remote, 'cloud');
+            return remote;
+          }
+        }
+      } catch (e) {
+        console.error("Erreur lecture cloud:", e);
+      }
+      return null;
+    };
+
     async function initFirebaseIfAvailable() {
       try {
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
@@ -643,7 +719,10 @@
           updateSyncBadge(true);
           if (window.appState && window.appState.groupCode) {
             subscribeToGroupCloud(window.appState.groupCode);
-            await window.syncGroupToCloud(window.appState);
+            const remoteData = await window.fetchGroupCloudOnce(window.appState.groupCode);
+            if (!remoteData && !isPlaceholderMemberList(window.appState.members)) {
+              await window.syncGroupToCloud(window.appState);
+            }
           }
         }
       } catch (err) {
@@ -666,6 +745,7 @@
 
     window.syncGroupToCloud = async function(state) {
       if (!db || !currentUser || !state || !state.groupCode) return;
+      if (isPlaceholderMemberList(state.members)) return;
       try {
         const ref = doc(db, 'artifacts', appId, 'public', 'data', 'covouat_groups', state.groupCode);
         await setDoc(ref, {
@@ -687,7 +767,7 @@
       unsubscribeSnapshot = onSnapshot(ref, (snap) => {
         if (snap.exists()) {
           const remote = snap.data();
-          if (remote && Array.isArray(remote.members)) {
+          if (remote && Array.isArray(remote.members) && !isPlaceholderMemberList(remote.members)) {
             window.applyIncomingGroupPayload(remote, null);
           }
         }
@@ -876,14 +956,19 @@
       }
     }
 
-    function forceSyncNow() {
+    async function forceSyncNow() {
       const { decoded } = extractInvitePayloadFromURL();
-      if (decoded && Array.isArray(decoded.members)) {
+      if (decoded && Array.isArray(decoded.members) && !isPlaceholderMemberList(decoded.members)) {
         window.applyIncomingGroupPayload(decoded, 'données du lien');
       }
-      persistState();
+      if (window.appState.groupCode && typeof window.fetchGroupCloudOnce === 'function') {
+        await window.fetchGroupCloudOnce(window.appState.groupCode);
+      }
       if (window.appState.groupCode && typeof window.subscribeToGroupCloud === 'function') {
         window.subscribeToGroupCloud(window.appState.groupCode);
+      }
+      if (!isPlaceholderMemberList(window.appState.members)) {
+        persistState();
       }
       renderApp();
       showToast('Noms et données synchronisés');
@@ -1067,7 +1152,10 @@
       }
 
       const { decoded } = extractInvitePayloadFromURL();
-      if (decoded && Array.isArray(decoded.members) && decoded.members.length > 0) {
+      const saved = loadLocalState();
+      const hasValidSavedForCode = saved && saved.groupCode === code && Array.isArray(saved.members) && !isPlaceholderMemberList(saved.members);
+
+      if (decoded && Array.isArray(decoded.members) && decoded.members.length > 0 && !isPlaceholderMemberList(decoded.members)) {
         window.appState = {
           groupName: decoded.groupName || `Covouat’🚗 (${code})`,
           groupCode: decoded.groupCode || code,
@@ -1076,6 +1164,12 @@
           members: decoded.members.map(m => ({ ...m, nameUpdatedAt: Number(m.nameUpdatedAt || Date.now()) })),
           weeks: decoded.weeks || {},
           updatedAt: Number(decoded.updatedAt || Date.now())
+        };
+      } else if (hasValidSavedForCode) {
+        window.appState = {
+          ...saved,
+          isAdmin: false,
+          members: saved.members.map(m => ({ ...m, nameUpdatedAt: Number(m.nameUpdatedAt || Date.now()) }))
         };
       } else {
         const nowTs = Date.now();
@@ -1096,9 +1190,14 @@
       }
 
       ensureWeekInitialized(selectedWeekInfo);
-      persistState();
+      if (!isPlaceholderMemberList(window.appState.members)) {
+        persistState();
+      }
       if (typeof window.subscribeToGroupCloud === 'function') {
         window.subscribeToGroupCloud(code);
+      }
+      if (typeof window.fetchGroupCloudOnce === 'function') {
+        window.fetchGroupCloudOnce(code);
       }
       showMainApp();
       showToast(`Vous avez rejoint le groupe ${code}`);
