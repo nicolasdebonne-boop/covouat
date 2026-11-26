@@ -3,2015 +3,1173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f766e" />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0284c7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Covouat’🚗 — Covoiturage Équitable</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Covouat’🚗 — Covoiturage & Points</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
           },
           colors: {
             brand: {
-              50: '#f0fdfa',
-              100: '#ccfbf1',
-              200: '#99f6e4',
-              500: '#14b8a6',
-              600: '#0d9488',
-              700: '#0f766e',
-              800: '#115e59',
-              900: '#134e4a',
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c4a6e'
             }
+          },
+          boxShadow: {
+            soft: '0 6px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+            card: '0 2px 10px -2px rgba(15, 23, 42, 0.06)'
           }
         }
       }
     };
   </script>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body {
-      background-color: #eef2f6;
-      color: #0f172a;
-      overscroll-behavior-y: contain;
+    * {
+      -webkit-tap-highlight-color: transparent;
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .tab-panel { animation: fadeSlide 0.2s ease-out; }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center bg-slate-200/70 select-none">
+<body class="min-h-screen bg-slate-50 text-slate-900 pb-24">
 
-  <!-- Conteneur Principal Mobile Android -->
-  <div class="w-full max-w-md min-h-screen bg-slate-50 shadow-2xl flex flex-col relative pb-24">
-
-    <!-- EN-TÊTE APPLICATION -->
-    <header class="sticky top-0 z-30 bg-gradient-to-r from-brand-800 to-brand-700 text-white px-4 pt-3.5 pb-3 rounded-b-3xl shadow-md">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-xl shadow-inner shrink-0">
-            🚗
+  <!-- Barre supérieure fixe -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 py-3 shadow-card">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
+          🚗
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900 truncate">Covouat’🚗</h1>
+            <span id="header-role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
+              👑 Gestionnaire
+            </span>
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-lg font-black tracking-tight leading-none">Covouat’🚗</h1>
-              <span id="header-admin-badge" class="hidden text-[10px] font-extrabold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">👑 Gestionnaire</span>
+          <p id="header-group-subtitle" class="text-xs text-slate-500 truncate">
+            Groupe • Code INV-0000
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onclick="openRenameModal(state.currentUserId)"
+          class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-semibold transition"
+          title="Modifier mon prénom ou pseudo"
+        >
+          <span>✏️</span>
+          <span id="header-my-name" class="max-w-[78px] truncate">Moi</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="shareCurrentWeekOnWhatsApp()"
+          class="flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-sm transition"
+          title="Envoyer sur WhatsApp"
+        >
+          <span>💬</span>
+          <span class="hidden sm:inline">WhatsApp</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sélecteur rapide de l'utilisateur actif -->
+    <div class="max-w-2xl mx-auto mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+      <span class="text-[11px] font-medium text-slate-500 shrink-0">Je réponds en tant que :</span>
+      <div id="current-user-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Bannière notification tout le monde a répondu -->
+    <div id="all-answered-banner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-3.5 shadow-soft flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-2xl shrink-0">✅</span>
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold uppercase tracking-wide text-emerald-100">Semaine complète</p>
+          <p class="text-xs sm:text-sm font-semibold truncate">Tous les membres ont répondu ! Planning prêt.</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onclick="shareCurrentWeekOnWhatsApp()"
+        class="px-3 py-2 rounded-xl bg-white text-emerald-700 font-bold text-xs shadow-sm hover:bg-emerald-50 active:scale-95 transition shrink-0"
+      >
+        Publier
+      </button>
+    </div>
+
+    <!-- ONGLET 1 : MON CHOIX & PLANNING HEBDOMADAIRE -->
+    <section id="tab-week" class="space-y-4">
+      <!-- Navigation Semaine & Parité -->
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onclick="changeWeek(-1)"
+            class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center font-bold text-slate-700 transition"
+            aria-label="Semaine précédente"
+          >
+            ‹
+          </button>
+
+          <div class="text-center min-w-0">
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <span id="week-title" class="text-sm sm:text-base font-extrabold text-slate-900">Semaine</span>
+              <span id="week-parity-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700">
+                Semaine paire
+              </span>
             </div>
-            <p id="header-group-subtitle" class="text-xs text-teal-100 font-medium truncate mt-0.5">Chargement...</p>
+            <p id="week-days-rule" class="text-xs text-slate-500 mt-0.5">
+              Lundi → Vendredi (5 jours)
+            </p>
           </div>
+
+          <button
+            type="button"
+            onclick="changeWeek(1)"
+            class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center font-bold text-slate-700 transition"
+            aria-label="Semaine suivante"
+          >
+            ›
+          </button>
         </div>
 
-        <!-- Bouton Changement rapide de mon nom + Sync + Inviter -->
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="header-profile-btn" onclick="openRenameModal()" aria-label="Changer mon nom"
-            class="hidden bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-xs font-extrabold px-2.5 py-2 rounded-2xl border border-white/20 flex items-center gap-1 max-w-[115px]">
-            <span class="truncate" id="header-active-user-name">Alice</span>
-            <span class="text-[10px]">✏️</span>
-          </button>
-          <span id="sync-pill" class="text-[10px] font-bold px-2 py-1 rounded-xl bg-white/15 text-teal-50">
-            ● Local
+        <!-- Rappel du samedi matin & actions rapides -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-slate-600">
+            <span class="font-bold text-amber-700">⏰ Samedi matin :</span> rappel de vote sur WhatsApp Covouat’🚗
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              onclick="sendSaturdayReminderWhatsApp()"
+              class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold active:scale-95 transition"
+            >
+              Rappel Samedi WA
+            </button>
+            <button
+              type="button"
+              onclick="downloadSaturdayAlarmIcs()"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold active:scale-95 transition"
+              title="Télécharger l'alarme récurrente du samedi 9h"
+            >
+              📅 .ics
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- État des réponses des membres -->
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            Réponses des membres cette semaine
+          </h2>
+          <span id="completion-counter" class="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
+            0/4 complets
           </span>
-          <button onclick="openInviteModal()" aria-label="Inviter sur WhatsApp"
-            class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-white text-xs font-extrabold px-2.5 py-2 rounded-2xl shadow flex items-center gap-1">
-            <span>📲</span>
-          </button>
         </div>
+        <div id="members-completion-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
       </div>
 
-      <!-- Sélecteur de Semaine ISO (Passé / Présent / Futur) -->
-      <div id="week-navigator" class="mt-3 bg-black/15 rounded-2xl p-1.5 flex items-center justify-between">
-        <button onclick="changeWeek(-1)" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center font-bold text-sm transition" aria-label="Semaine précédente">
-          ◀
-        </button>
-        <div class="text-center px-2">
-          <div class="flex items-center justify-center gap-1.5">
-            <span id="week-title-label" class="text-sm font-extrabold tracking-tight">Semaine --</span>
-            <span id="week-parity-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-teal-300 text-brand-900">PAIRE</span>
+      <!-- Cartes journalières : choix + voitures + points -->
+      <div id="days-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ONGLET 2 : SCORES & BARÈME (BASE 12) -->
+    <section id="tab-scores" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Compteur de points équitable</h2>
+            <p class="text-xs text-slate-500">Score le plus bas = prochain conducteur prioritaire</p>
           </div>
-          <p id="week-dates-label" class="text-[11px] text-teal-100/90 font-medium">--</p>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">
+            Base 12 pts
+          </span>
         </div>
-        <button onclick="changeWeek(1)" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center font-bold text-sm transition" aria-label="Semaine suivante">
-          ▶
-        </button>
+
+        <div id="scores-leaderboard" class="space-y-2.5"></div>
       </div>
-    </header>
 
-    <!-- Notification Toast (remplace alert()) -->
-    <div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-[90%] bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl text-center"></div>
-
-    <!-- =================================================================== -->
-    <!-- ÉCRAN D'ACCUEIL / CRÉATION OU REJOINDRE UN GROUPE                   -->
-    <!-- =================================================================== -->
-    <section id="onboarding-view" class="hidden flex-1 px-4 pt-5 space-y-4">
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 text-center space-y-2">
-        <div class="w-16 h-16 mx-auto rounded-3xl bg-brand-100 text-3xl flex items-center justify-center shadow-inner">🚗</div>
-        <h2 class="text-xl font-black text-slate-900">Bienvenue sur Covouat’🚗</h2>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          Organisez vos trajets en toute équité : sondage hebdomadaire automatique, séparation <strong>Travail</strong> / <strong>Réunion</strong> et calcul de points à somme nulle.
+      <!-- Explication du barème à somme nulle -->
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-2.5">
+        <h3 class="text-sm font-extrabold text-slate-900">📐 Règle de calcul & groupes Travail / Réunion</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Chaque jour, les personnes ayant choisi <strong>Travail</strong> sont regroupées ensemble et celles ayant choisi <strong>Réunion</strong> forment un groupe distinct (les <strong>Absents</strong> ne comptent pas). Sur un trajet valant <strong>12 points</strong>, chaque occupant supporte sa part (<span class="font-semibold">12 ÷ nb</span>) et le conducteur gagne le reste :
         </p>
-      </div>
-
-      <!-- Créer un groupe -->
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-        <div class="flex items-center gap-2">
-          <span class="text-lg">👑</span>
-          <h3 class="text-base font-extrabold text-slate-800">Créer un nouveau groupe</h3>
-        </div>
-        <p class="text-xs text-slate-500">Vous deviendrez le <strong>Gestionnaire</strong> et pourrez inviter vos contacts WhatsApp.</p>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Nom du groupe</label>
-          <input type="text" id="create-group-name" value="Covouat’🚗 Équipe" placeholder="Ex: Covouat’🚗 Bureau"
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:border-brand-600" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Votre prénom (Gestionnaire)</label>
-          <input type="text" id="create-admin-name" value="Alice" placeholder="Votre prénom"
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:border-brand-600" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Prénoms des 3 autres covoitureurs (modifiables ensuite)</label>
-          <div class="grid grid-cols-3 gap-2">
-            <input type="text" id="create-m2" value="Bob" class="px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800" />
-            <input type="text" id="create-m3" value="Chloé" class="px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800" />
-            <input type="text" id="create-m4" value="David" class="px-2.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800" />
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+            <div class="font-bold text-slate-800">4 personnes</div>
+            <div class="text-emerald-700 font-semibold">Conducteur : +9 pts</div>
+            <div class="text-rose-600">Passagers : -3 pts chacun</div>
           </div>
-        </div>
-
-        <button onclick="createNewGroup()" class="w-full py-3.5 rounded-2xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] transition text-white font-extrabold text-sm shadow-lg shadow-brand-700/20">
-          Créer le groupe & Inviter sur WhatsApp
-        </button>
-      </div>
-
-      <!-- Rejoindre un groupe existant -->
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-        <div class="flex items-center gap-2">
-          <span class="text-lg">🔗</span>
-          <h3 class="text-base font-extrabold text-slate-800">Rejoindre via un code d'invitation</h3>
-        </div>
-        <div class="flex gap-2">
-          <input type="text" id="join-group-code" placeholder="Ex: COV-4829" uppercase
-            class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-extrabold uppercase text-slate-800 focus:outline-none focus:border-brand-600" />
-          <button onclick="joinExistingGroup()" class="px-5 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 transition">
-            Rejoindre
-          </button>
+          <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+            <div class="font-bold text-slate-800">3 personnes</div>
+            <div class="text-emerald-700 font-semibold">Conducteur : +8 pts</div>
+            <div class="text-rose-600">Passagers : -4 pts chacun</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+            <div class="font-bold text-slate-800">2 personnes (ou 2+2)</div>
+            <div class="text-emerald-700 font-semibold">Conducteur : +6 pts</div>
+            <div class="text-rose-600">Passager : -6 pts</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+            <div class="font-bold text-slate-800">1 personne seule</div>
+            <div class="text-slate-700 font-semibold">0 pt</div>
+            <div class="text-slate-500">Aucun passager</div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- CONTENU PRINCIPAL (4 ONGLETS DE L'APPLICATION)                      -->
-    <!-- =================================================================== -->
-    <main id="app-main-views" class="hidden flex-1 px-4 pt-4 space-y-4">
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 1 : PLANNING DE LA SEMAINE & ENVOI WHATSAPP              -->
-      <!-- =============================================================== -->
-      <section id="tab-planning" class="tab-panel space-y-4">
-
-        <!-- Bannière Rappel du Samedi Matin -->
-        <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-3xl p-3.5 shadow-2xs space-y-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-start gap-2.5">
-              <span class="text-xl mt-0.5">⏰</span>
-              <div>
-                <h2 class="text-xs font-extrabold uppercase tracking-wide text-amber-900">Rappel du samedi matin</h2>
-                <p id="saturday-reminder-hint" class="text-xs text-amber-800/90 mt-0.5 leading-snug">
-                  Invitez l'équipe sur WhatsApp à saisir leurs choix pour la semaine à venir.
-                </p>
-              </div>
-            </div>
+    <!-- ONGLET 3 : GROUPE, INVITATIONS WHATSAPP & SYNCHRO -->
+    <section id="tab-group" class="hidden space-y-4">
+      <!-- Carte Groupe & Invitations WhatsApp -->
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Espace Groupe</span>
+            <h2 id="group-card-title" class="text-base font-extrabold text-slate-900">Groupe Covouat’</h2>
+            <p id="group-card-code" class="text-xs text-slate-500 mt-0.5">Code d'invitation : INV-0000</p>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="sendSaturdayReminderWhatsApp()" class="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs">
-              <span>📲 Rappel WhatsApp</span>
-            </button>
-            <button onclick="downloadSaturdayICS()" class="py-2.5 px-3 rounded-2xl bg-white border border-amber-300 text-amber-900 hover:bg-amber-100/60 active:scale-95 transition text-xs font-bold flex items-center justify-center gap-1">
-              <span>📅 Alarme Samedi 9h</span>
-            </button>
-          </div>
+          <span id="group-manager-pill" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800">
+            👑 Vous êtes gestionnaire
+          </span>
         </div>
 
-        <!-- Barre d'avancement des réponses de la semaine -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="text-xs font-extrabold text-slate-800">Réponses du sondage</span>
-              <p id="poll-completion-text" class="text-xs text-slate-500">0/4 membres ont répondu</p>
-            </div>
-            <span id="poll-status-badge" class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
-              En attente
-            </span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nom du groupe</label>
+            <input
+              type="text"
+              id="group-name-input"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+              placeholder="Ex: Équipe Bureau Nord"
+            />
           </div>
-          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-            <div id="poll-progress-bar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-
-          <!-- Bannière déclenchée automatiquement quand tout le monde a répondu -->
-          <div id="all-responded-banner" class="hidden pt-2 border-t border-emerald-100">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between gap-2">
-              <div class="text-xs text-emerald-900">
-                <strong class="block font-extrabold">🎉 Tout le monde a répondu !</strong>
-                <span>Le planning de la semaine est prêt à être envoyé sur WhatsApp.</span>
-              </div>
-              <button onclick="openPublishPlanningModal()" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow-xs active:scale-95">
-                Envoyer 📲
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Code d'invitation</label>
+            <div class="flex gap-1.5">
+              <input
+                type="text"
+                id="group-code-input"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <button
+                type="button"
+                onclick="regenerateGroupCode()"
+                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 shrink-0"
+                title="Générer un nouveau code"
+              >
+                🎲
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Planning Jour par Jour généré automatiquement -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between px-1">
-            <h3 class="text-sm font-extrabold text-slate-800">Planning & Voitures calculées</h3>
-            <span id="week-rule-summary" class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-lg">Lun → Ven</span>
-          </div>
-
-          <div id="daily-planning-cards" class="space-y-3">
-            <!-- Cartes journalières générées dynamiquement -->
-          </div>
-        </div>
-
-        <!-- Bouton Publier & Envoyer le Planning sur WhatsApp -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <button onclick="openPublishPlanningModal()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] transition text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2">
-            <span>📲</span>
-            <span>Publier & Envoyer le planning sur WhatsApp</span>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onclick="saveGroupSettings()"
+            class="flex-1 py-2.5 px-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition"
+          >
+            💾 Enregistrer le groupe
           </button>
-          <p class="text-[11px] text-center text-slate-400">
-            Génère le récapitulatif complet (Travail / Réunion / Absents + conducteurs + soldes) prêt à poster dans le groupe.
-          </p>
-        </div>
-
-      </section>
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 2 : SONDAGE HEBDOMADAIRE (MES CHOIX)                     -->
-      <!-- =============================================================== -->
-      <section id="tab-poll" class="tab-panel hidden space-y-4">
-
-        <!-- Sélecteur de membre ("Je réponds en tant que...") -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-slate-700">Qui remplit ses choix ?</span>
-            <span class="text-[11px] text-brand-700 font-bold" id="poll-parity-explanation">Semaine paire : 5 jours</span>
-          </div>
-          <div id="poll-member-selector" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <!-- Boutons des membres -->
-          </div>
-        </div>
-
-        <!-- Grille des jours de la semaine (5 jours si paire, 4 jours si impaire) -->
-        <div id="poll-days-list" class="space-y-2.5">
-          <!-- Cartes par jour avec 3 boutons : Travail / Réunion / Absent -->
-        </div>
-
-        <!-- Actions rapides pour le membre sélectionné -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="fillMemberWeek('travail')" class="py-3 rounded-2xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold active:scale-95 transition">
-            💼 Tout en Travail
-          </button>
-          <button onclick="switchTab('planning')" class="py-3 rounded-2xl bg-brand-700 text-white text-xs font-extrabold active:scale-95 transition shadow-sm">
-            Voir le planning →
+          <button
+            type="button"
+            onclick="inviteContactsOnWhatsApp()"
+            class="flex-1 py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition"
+          >
+            📲 Inviter contacts WhatsApp
           </button>
         </div>
 
-      </section>
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 3 : SCORES CUMULÉS & HISTORIQUE                          -->
-      <!-- =============================================================== -->
-      <section id="tab-scores" class="tab-panel hidden space-y-4">
-
-        <!-- Classement & Compteurs équitables -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-extrabold text-slate-800">Compteurs de points</h2>
-              <p class="text-xs text-slate-500">Le score le plus bas conduit en priorité</p>
-            </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600">
-              Somme : <strong id="scores-zero-sum">0</strong>
-            </span>
-          </div>
-
-          <div id="scores-leaderboard" class="space-y-2.5">
-            <!-- Cartes classement générées en JS -->
-          </div>
-        </div>
-
-        <!-- Rappel visuel du barème Base 12 -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Règle de calcul automatique (Base 12 pts)</h3>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <div class="font-extrabold text-slate-800">🚘 4 dans la voiture</div>
-              <div class="text-emerald-700 font-bold mt-0.5">Cond. +9 pts • Pass. -3 pts</div>
-            </div>
-            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <div class="font-extrabold text-slate-800">🚘 3 dans la voiture</div>
-              <div class="text-emerald-700 font-bold mt-0.5">Cond. +8 pts • Pass. -4 pts</div>
-            </div>
-            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <div class="font-extrabold text-slate-800">🚘 2 dans la voiture</div>
-              <div class="text-emerald-700 font-bold mt-0.5">Cond. +6 pts • Pass. -6 pts</div>
-            </div>
-            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <div class="font-extrabold text-slate-800">🧍 Seul (1 pers.)</div>
-              <div class="text-slate-500 font-bold mt-0.5">0 pt (trajet individuel)</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Historique détaillé des semaines calculées -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-800">Journal des semaines</h3>
-            <button onclick="exportCSV()" class="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-xl">📥 CSV</button>
-          </div>
-          <div id="weeks-history-log" class="space-y-2.5">
-            <!-- Historique généré dynamiquement -->
-          </div>
-        </div>
-
-      </section>
-
-      <!-- =============================================================== -->
-      <!-- ONGLET 4 : GROUPE & MODE GESTIONNAIRE (PASSÉ / FUTUR)           -->
-      <!-- =============================================================== -->
-      <section id="tab-admin" class="tab-panel hidden space-y-4">
-
-        <!-- Carte Informations Groupe & Invitations WhatsApp -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <!-- Lien & Rejoindre un groupe -->
+        <div class="pt-3 border-t border-slate-100 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">Groupe actif</span>
-              <h2 id="admin-group-name-display" class="text-base font-black text-slate-900 mt-1">Covouat’🚗 Équipe</h2>
-            </div>
-            <div class="text-right">
-              <span class="text-[10px] font-bold text-slate-400 block">Code invitation</span>
-              <span id="admin-group-code-display" class="text-sm font-black text-brand-800 bg-brand-50 px-2.5 py-1 rounded-xl border border-brand-200">COV-0000</span>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-2xl px-3 py-2">
-            <span id="names-last-updated-label" class="text-[11px] font-semibold text-slate-600">Noms à jour : --</span>
-            <button type="button" onclick="forceSyncNow()" class="text-[11px] font-extrabold text-brand-700 bg-brand-100/80 hover:bg-brand-100 active:scale-95 px-2.5 py-1 rounded-xl transition shrink-0">
-              🔄 Actualiser / Synchro
+            <span class="text-xs font-bold text-slate-700">Lien d'invitation direct :</span>
+            <button
+              type="button"
+              onclick="copyInviteLink()"
+              class="text-xs font-bold text-brand-700 hover:underline"
+            >
+              📋 Copier le lien
             </button>
           </div>
+          <input
+            type="text"
+            id="invite-link-display"
+            readonly
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-600"
+          />
 
-          <button onclick="openInviteModal()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] transition text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm">
-            <span>📲</span>
-            <span>Inviter des contacts WhatsApp dans le groupe</span>
+          <div class="pt-2 flex gap-2">
+            <input
+              type="text"
+              id="join-code-input"
+              placeholder="Entrer un code ou coller un lien d'invitation..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
+            />
+            <button
+              type="button"
+              onclick="joinGroupFromInput()"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold active:scale-95 transition"
+            >
+              Rejoindre
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Liste des 4 participants & renommage -->
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Participants du groupe (4)</h3>
+            <p id="sync-status-text" class="text-[11px] text-emerald-700 font-medium">
+              ☁️ Google Drive synchronisé automatiquement
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="forceSyncNow(true)"
+            class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold active:scale-95 transition"
+          >
+            🔄 Synchroniser
           </button>
         </div>
+        <div id="group-members-list" class="space-y-2"></div>
+      </div>
 
-        <!-- PANNEAU GESTIONNAIRE : MODIFICATION PASSÉ / FUTUR & CONDUCTEUR -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border-2 border-amber-300/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="text-lg">👑</span>
-              <div>
-                <h3 class="text-sm font-black text-slate-900">Espace Gestionnaire</h3>
-                <p class="text-[11px] text-slate-500">Modifier les choix passés ou futurs avec recalcul rétroactif</p>
-              </div>
-            </div>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" id="admin-mode-toggle" onchange="toggleAdminRole(this.checked)" class="sr-only peer" checked />
-              <div class="w-9 h-5 bg-slate-200 peer-checked:bg-amber-500 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4 after:h-4 after:rounded-full after:transition-all peer-checked:after:translate-x-4"></div>
-            </label>
+      <!-- Installation Android & Infos Drive -->
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900">📱 Application Android & Stockage Drive</h3>
+          <button
+            id="install-pwa-btn"
+            type="button"
+            onclick="triggerInstallPrompt()"
+            class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold active:scale-95 transition"
+          >
+            + Écran d'accueil
+          </button>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          La synchronisation Google Drive est préconfigurée via votre script <span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">Apps Script</span>. Les prénoms, choix et scores sont enregistrés et partagés automatiquement entre les membres.
+        </p>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : GESTIONNAIRE (MODIFICATION PRÉSENT & PASSÉ) -->
+    <section id="tab-admin" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Mode Gestionnaire</span>
+            <h2 class="text-base font-extrabold text-slate-900">Modification rétroactive & à venir</h2>
+            <p class="text-xs text-slate-500">
+              Modifiez le choix d'un membre ou forcez un conducteur sur n'importe quel jour passé ou futur.
+            </p>
           </div>
-
-          <div id="admin-editor-container" class="space-y-3 pt-1">
-            <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-2.5 text-[11px] text-amber-900 leading-snug">
-              <strong>Semaine sélectionnée : <span id="admin-selected-week-label">--</span></strong><br/>
-              Modifiez ci-dessous le statut d'un membre (même sur une semaine déjà passée) ou forcez un conducteur : tous les scores se recalculent automatiquement.
-            </div>
-
-            <!-- Grille d'édition rapide tous membres x tous jours -->
-            <div id="admin-matrix-editor" class="space-y-2.5">
-              <!-- Généré dynamiquement -->
-            </div>
-          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+            <input
+              type="checkbox"
+              id="manager-lock-toggle"
+              onchange="toggleManagerRole(this.checked)"
+              class="rounded text-brand-600"
+            />
+            <span>Gestionnaire</span>
+          </label>
         </div>
 
-        <!-- Gestion des membres du groupe -->
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <h3 class="text-sm font-extrabold text-slate-800">Membres du groupe</h3>
-          <div id="admin-members-list" class="space-y-2">
-            <!-- Liste des membres -->
-          </div>
-          <div class="flex gap-2 pt-1">
-            <input type="text" id="new-member-name" placeholder="Ajouter un covoitureur..." maxlength="16"
-              class="flex-1 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-brand-600" />
-            <button onclick="addMember()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:scale-95">
-              + Ajouter
-            </button>
-          </div>
+        <!-- Sélecteur rapide de jour -->
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-[11px] font-bold text-slate-600 mb-1.5">Choisir un jour dans la semaine sélectionnée :</label>
+          <div id="admin-day-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
+      </div>
 
-        <!-- Guide d'installation Android & Sauvegarde -->
-        <div class="bg-teal-50 rounded-3xl p-4 border border-teal-200/80 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-brand-900">📱 Installer Covouat’🚗 sur Android</h3>
-            <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="px-3 py-1.5 rounded-xl bg-brand-700 text-white text-[11px] font-extrabold shadow-xs active:scale-95">
-              + Écran d'accueil
-            </button>
-          </div>
-          <p class="text-[11px] text-teal-900 leading-relaxed">
-            Dans <strong>Chrome</strong> sur Android, appuyez sur le bouton ci-dessus ou ouvrez le menu <strong>⋮</strong> en haut à droite puis sélectionnez <strong>« Ajouter à l'écran d'accueil »</strong>.
-          </p>
-        </div>
+      <!-- Éditeur détaillé du jour sélectionné -->
+      <div id="admin-day-editor" class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3"></div>
+    </section>
+  </main>
 
-        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2">
-          <h3 class="text-xs font-extrabold text-slate-700">Données & Démonstration</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="loadDemoScenario()" class="py-2.5 px-3 rounded-xl bg-brand-50 text-brand-800 border border-brand-200 text-xs font-bold">
-              ✨ Charger démo réaliste
-            </button>
-            <button onclick="resetToOnboarding()" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
-              🔄 Changer de groupe
-            </button>
-          </div>
-        </div>
-
-      </section>
-    </main>
-
-    <!-- BARRE DE NAVIGATION INFÉRIEURE -->
-    <nav id="bottom-nav" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex justify-around items-center z-30">
-      <button onclick="switchTab('planning')" id="nav-planning" class="nav-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-brand-700 bg-brand-50 font-extrabold transition">
-        <span class="text-base leading-none mb-1">🗓️</span>
-        <span class="text-[11px]">Planning</span>
+  <!-- Barre de navigation inférieure -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200/90 px-2 py-1.5">
+    <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1">
+      <button
+        type="button"
+        data-nav="week"
+        onclick="switchTab('week')"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-xs font-bold text-brand-700 bg-brand-50 transition"
+      >
+        <span class="text-base leading-none mb-0.5">🗓️</span>
+        <span>Semaine</span>
       </button>
-
-      <button onclick="switchTab('poll')" id="nav-poll" class="nav-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-slate-500 font-semibold transition">
-        <span class="text-base leading-none mb-1">✅</span>
-        <span class="text-[11px]">Sondage</span>
+      <button
+        type="button"
+        data-nav="scores"
+        onclick="switchTab('scores')"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition"
+      >
+        <span class="text-base leading-none mb-0.5">⚖️</span>
+        <span>Points</span>
       </button>
-
-      <button onclick="switchTab('scores')" id="nav-scores" class="nav-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-slate-500 font-semibold transition">
-        <span class="text-base leading-none mb-1">🏆</span>
-        <span class="text-[11px]">Scores</span>
+      <button
+        type="button"
+        data-nav="group"
+        onclick="switchTab('group')"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition"
+      >
+        <span class="text-base leading-none mb-0.5">👥</span>
+        <span>Groupe</span>
       </button>
-
-      <button onclick="switchTab('admin')" id="nav-admin" class="nav-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-slate-500 font-semibold transition">
-        <span class="text-base leading-none mb-1">👑</span>
-        <span class="text-[11px]">Groupe</span>
+      <button
+        type="button"
+        data-nav="admin"
+        onclick="switchTab('admin')"
+        class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition"
+      >
+        <span class="text-base leading-none mb-0.5">👑</span>
+        <span>Gestion</span>
       </button>
-    </nav>
+    </div>
+  </nav>
 
-    <!-- =================================================================== -->
-    <!-- MODALE RENOMMAGE RAPIDE DE MON PROFIL / D'UN MEMBRE                 -->
-    <!-- =================================================================== -->
-    <div id="rename-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-black text-slate-900">✏️ Changer mon nom / pseudo</h3>
-          <button onclick="closeRenameModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
-        </div>
-        <div class="space-y-2">
-          <label class="block text-xs font-bold text-slate-600">Qui êtes-vous dans le groupe ?</label>
-          <div id="rename-member-pills" class="grid grid-cols-2 gap-2"></div>
-        </div>
-        <div class="space-y-1.5">
-          <label class="block text-xs font-bold text-slate-600">Nouveau prénom ou pseudo</label>
-          <input type="text" id="rename-input-field" maxlength="18" placeholder="Ex: Alex"
-            class="w-full px-3.5 py-3 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-extrabold text-slate-900 focus:outline-none focus:border-brand-600" />
-        </div>
-        <button onclick="saveRenamedMember()" class="w-full py-3.5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-extrabold shadow-md active:scale-95 transition">
-          Enregistrer mon nouveau nom
+  <!-- Modale de renommage -->
+  <div id="rename-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-xl border border-slate-200 space-y-4">
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">Modifier le nom du participant</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Ce nom sera utilisé dans le groupe, le planning et sur WhatsApp.</p>
+      </div>
+      <input
+        type="text"
+        id="rename-modal-input"
+        maxlength="24"
+        class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-500"
+        placeholder="Prénom ou pseudo"
+      />
+      <div class="flex gap-2 justify-end">
+        <button
+          type="button"
+          onclick="closeRenameModal()"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          onclick="confirmRenameModal()"
+          class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-extrabold text-white"
+        >
+          Valider
         </button>
       </div>
     </div>
-
-    <!-- =================================================================== -->
-    <!-- MODALE WHATSAPP (INVITATION / RAPPEL SAMEDI / PLANNING SEMAINE)      -->
-    <!-- =================================================================== -->
-    <div id="whatsapp-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-      <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h3 id="wa-modal-title" class="text-base font-black text-slate-900">Message WhatsApp</h3>
-          <button onclick="closeWhatsAppModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
-        </div>
-        <p id="wa-modal-desc" class="text-xs text-slate-500">Prêt à être envoyé dans votre groupe WhatsApp Covouat’🚗 :</p>
-        <textarea id="wa-modal-text" rows="11" readonly class="w-full p-3 rounded-2xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none"></textarea>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="copyWhatsAppModalText()" class="py-3 rounded-2xl bg-slate-800 text-white text-xs font-extrabold active:scale-95 transition">
-            📋 Copier
-          </button>
-          <a id="wa-modal-link" href="#" target="_blank" rel="noopener" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold text-center flex items-center justify-center gap-1.5 active:scale-95 transition">
-            <span>📲 Ouvrir WhatsApp</span>
-          </a>
-        </div>
-      </div>
-    </div>
-
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- LOGIQUE MÉTIER, CALCULATEUR DE SEMAINES ISO & FIREBASE / LOCAL SYNC   -->
-  <!-- ===================================================================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // Configuration Firebase optionnelle fournie par l'environnement
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let unsubscribeSnapshot = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'covouat-app';
-
-    function isPlaceholderMemberList(members) {
-      if (!Array.isArray(members) || members.length === 0) return true;
-      const defaultNames = ['conducteur 1', 'conducteur 2', 'conducteur 3', 'conducteur 4'];
-      return members.every(m => defaultNames.includes(String((m && m.name) || '').trim().toLowerCase()));
-    }
-
-    function mergeMembersWithTimestamp(localMembers, remoteMembers) {
-      const map = new Map();
-      const localIsPlaceholder = isPlaceholderMemberList(localMembers);
-      const remoteIsPlaceholder = isPlaceholderMemberList(remoteMembers);
-
-      const addList = (list, isFromRemote) => {
-        if (!Array.isArray(list)) return;
-        list.forEach(m => {
-          if (!m || !m.id) return;
-          const prev = map.get(m.id);
-          const mTs = Number(m.nameUpdatedAt || 0);
-          const candidateIsPlaceholder = isPlaceholderMemberList([m]);
-
-          if (!prev) {
-            map.set(m.id, {
-              ...m,
-              nameUpdatedAt: mTs || Date.now(),
-              _isPlaceholder: candidateIsPlaceholder,
-              _fromRemote: isFromRemote
-            });
-          } else {
-            const prevTs = Number(prev.nameUpdatedAt || 0);
-            // Si le candidat courant est un placeholder ("Conducteur 1..4") et que l'existant a un vrai nom, garder le vrai nom
-            if (candidateIsPlaceholder && !prev._isPlaceholder && prev.name) {
-              return;
-            }
-            // Si l'existant est un placeholder et le candidat a un vrai nom, prendre le vrai nom
-            if (prev._isPlaceholder && !candidateIsPlaceholder && m.name) {
-              map.set(m.id, {
-                ...prev,
-                ...m,
-                nameUpdatedAt: Math.max(mTs, prevTs, Date.now()),
-                _isPlaceholder: false,
-                _fromRemote: isFromRemote
-              });
-              return;
-            }
-
-            if (mTs > prevTs) {
-              map.set(m.id, {
-                ...prev,
-                ...m,
-                nameUpdatedAt: mTs,
-                _isPlaceholder: candidateIsPlaceholder,
-                _fromRemote: isFromRemote
-              });
-            } else if (mTs === prevTs && m.name && !candidateIsPlaceholder) {
-              map.set(m.id, {
-                ...prev,
-                name: m.name,
-                _isPlaceholder: false,
-                _fromRemote: isFromRemote
-              });
-            } else if (!prev._fromRemote && isFromRemote && !candidateIsPlaceholder && (localIsPlaceholder || !remoteIsPlaceholder)) {
-              map.set(m.id, {
-                ...prev,
-                ...m,
-                nameUpdatedAt: Math.max(mTs, prevTs),
-                _isPlaceholder: false,
-                _fromRemote: true
-              });
-            }
-          }
-        });
-      };
-
-      addList(localMembers, false);
-      addList(remoteMembers, true);
-
-      return Array.from(map.values()).map(({ _isPlaceholder, _fromRemote, ...clean }) => clean);
-    }
-
-    function mergeWeeksData(localWeeks, remoteWeeks) {
-      const merged = { ...(remoteWeeks || {}) };
-      Object.keys(localWeeks || {}).forEach(wKey => {
-        const lw = localWeeks[wKey] || {};
-        const rw = merged[wKey] || {};
-        const lUpdated = Number(lw.updatedAt || 0);
-        const rUpdated = Number(rw.updatedAt || 0);
-        if (lUpdated >= rUpdated) {
-          merged[wKey] = {
-            choices: { ...(rw.choices || {}), ...(lw.choices || {}) },
-            manualDrivers: { ...(rw.manualDrivers || {}), ...(lw.manualDrivers || {}) },
-            updatedAt: lUpdated || Date.now()
-          };
-        } else {
-          merged[wKey] = {
-            choices: { ...(lw.choices || {}), ...(rw.choices || {}) },
-            manualDrivers: { ...(lw.manualDrivers || {}), ...(rw.manualDrivers || {}) },
-            updatedAt: rUpdated
-          };
-        }
-      });
-      return merged;
-    }
-
-    window.applyIncomingGroupPayload = function(payload, sourceLabel) {
-      if (!payload || !Array.isArray(payload.members) || payload.members.length === 0) return;
-      const cur = window.appState || {};
-      const sameGroup = cur.groupCode && payload.groupCode && cur.groupCode === payload.groupCode;
-      const mergedMembers = sameGroup
-        ? mergeMembersWithTimestamp(cur.members, payload.members)
-        : payload.members.map(m => ({ ...m, nameUpdatedAt: Number(m.nameUpdatedAt || Date.now()) }));
-
-      const mergedWeeks = sameGroup
-        ? mergeWeeksData(cur.weeks, payload.weeks)
-        : (payload.weeks || {});
-
-      const incomingGroupName = payload.groupName && !String(payload.groupName).startsWith('Covouat’🚗 (COV-')
-        ? payload.groupName
-        : (cur.groupName || payload.groupName || 'Covouat’🚗 Équipe');
-
-      window.appState = {
-        ...cur,
-        groupName: incomingGroupName,
-        groupCode: payload.groupCode || cur.groupCode,
-        isAdmin: sameGroup ? Boolean(cur.isAdmin) : Boolean(payload.isAdmin),
-        activeMemberId: mergedMembers.some(m => m.id === cur.activeMemberId)
-          ? cur.activeMemberId
-          : (mergedMembers[0] ? mergedMembers[0].id : 'm1'),
-        members: mergedMembers,
-        weeks: mergedWeeks,
-        updatedAt: Math.max(Number(cur.updatedAt || 0), Number(payload.updatedAt || Date.now()))
-      };
-
-      try {
-        localStorage.setItem('covouat_state_v1', JSON.stringify(window.appState));
-      } catch (e) {}
-
-      if (typeof window.renderApp === 'function') {
-        window.renderApp();
-      }
-      if (sourceLabel && typeof window.showToast === 'function') {
-        window.showToast(`Synchronisé (${sourceLabel})`);
-      }
-    };
-
-    window.fetchGroupCloudOnce = async function(groupCode) {
-      if (!db || !currentUser || !groupCode) return null;
-      try {
-        const { getDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
-        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'covouat_groups', groupCode);
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          const remote = snap.data();
-          if (remote && Array.isArray(remote.members) && !isPlaceholderMemberList(remote.members)) {
-            window.applyIncomingGroupPayload(remote, 'cloud');
-            return remote;
-          }
-        }
-      } catch (e) {
-        console.error("Erreur lecture cloud:", e);
-      }
-      return null;
-    };
-
-    async function initFirebaseIfAvailable() {
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const config = JSON.parse(__firebase_config);
-          const app = initializeApp(config);
-          auth = getAuth(app);
-          db = getFirestore(app);
-
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            const cred = await signInWithCustomToken(auth, __initial_auth_token);
-            currentUser = cred.user;
-          } else {
-            const cred = await signInAnonymously(auth);
-            currentUser = cred.user;
-          }
-          updateSyncBadge(true);
-          if (window.appState && window.appState.groupCode) {
-            subscribeToGroupCloud(window.appState.groupCode);
-            const remoteData = await window.fetchGroupCloudOnce(window.appState.groupCode);
-            if (!remoteData && !isPlaceholderMemberList(window.appState.members)) {
-              await window.syncGroupToCloud(window.appState);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn("Mode local actif (Firebase non configuré):", err);
-        updateSyncBadge(false);
-      }
-    }
-
-    function updateSyncBadge(isCloud) {
-      const pill = document.getElementById('sync-pill');
-      if (!pill) return;
-      if (isCloud) {
-        pill.textContent = '● Cloud Sync';
-        pill.className = 'text-[10px] font-bold px-2 py-1 rounded-xl bg-emerald-400/25 text-emerald-100';
-      } else {
-        pill.textContent = '● Local';
-        pill.className = 'text-[10px] font-bold px-2 py-1 rounded-xl bg-white/15 text-teal-50';
-      }
-    }
-
-    window.syncGroupToCloud = async function(state) {
-      if (!db || !currentUser || !state || !state.groupCode) return;
-      if (isPlaceholderMemberList(state.members)) return;
-      try {
-        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'covouat_groups', state.groupCode);
-        await setDoc(ref, {
-          groupName: state.groupName,
-          groupCode: state.groupCode,
-          members: state.members,
-          weeks: state.weeks,
-          updatedAt: Number(state.updatedAt || Date.now())
-        }, { merge: true });
-      } catch (e) {
-        console.error("Erreur sync Firestore:", e);
-      }
-    };
-
-    window.subscribeToGroupCloud = function(groupCode) {
-      if (!db || !currentUser || !groupCode) return;
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
-      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'covouat_groups', groupCode);
-      unsubscribeSnapshot = onSnapshot(ref, (snap) => {
-        if (snap.exists()) {
-          const remote = snap.data();
-          if (remote && Array.isArray(remote.members) && !isPlaceholderMemberList(remote.members)) {
-            window.applyIncomingGroupPayload(remote, null);
-          }
-        }
-      }, (err) => {
-        console.error("Erreur écoute Firestore:", err);
-      });
-    };
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initFirebaseIfAvailable();
-    });
-  </script>
+  <!-- Toast de notification -->
+  <div id="toast-box" class="hidden fixed top-20 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+    <div id="toast-message" class="bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-lg">
+      Notification
+    </div>
+  </div>
 
   <script>
     // =========================================================================
-    // CONSTANTES & ÉTAT GLOBAL DE L'APPLICATION
+    // CONFIGURATION GOOGLE DRIVE (APPS SCRIPT) & CONSTANTES
     // =========================================================================
-    const STORAGE_KEY = 'covouat_state_v1';
+    const DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVRvcOUxWOZPpLLgGR-hbQKRZqrpHgOgpmgjSuxEkF-jWFaEt-9kGb-_mLZ8dvjNwC/exec';
+    const STORAGE_KEY = 'covouat_v3_state';
+    const POINTS_BASE = 12;
 
-    const STATUS_META = {
-      travail: { label: 'Travail', icon: '🏢', badgeCls: 'bg-blue-100 text-blue-800 border-blue-200', btnActive: 'bg-blue-600 text-white border-blue-600 shadow-xs' },
-      reunion: { label: 'Réunion', icon: '🤝', badgeCls: 'bg-purple-100 text-purple-800 border-purple-200', btnActive: 'bg-purple-600 text-white border-purple-600 shadow-xs' },
-      absent:  { label: 'Absent',  icon: '❌', badgeCls: 'bg-slate-100 text-slate-500 border-slate-200', btnActive: 'bg-slate-600 text-white border-slate-600 shadow-xs' }
+    const CHOICES = {
+      WORK: 'travail',
+      MEETING: 'reunion',
+      ABSENT: 'absent'
     };
 
-    window.appState = {
-      groupName: '',
-      groupCode: '',
-      isAdmin: true,
-      activeMemberId: 'm1',
-      members: [], // [{ id, name, isAdmin, nameUpdatedAt }]
-      weeks: {},
-      updatedAt: 0
+    const CHOICE_META = {
+      [CHOICES.WORK]: { label: 'Travail', short: 'Travail', badge: 'bg-sky-100 text-sky-800 border-sky-200', icon: '💼' },
+      [CHOICES.MEETING]: { label: 'Réunion', short: 'Réunion', badge: 'bg-violet-100 text-violet-800 border-violet-200', icon: '🤝' },
+      [CHOICES.ABSENT]: { label: 'Absent', short: 'Absent', badge: 'bg-slate-100 text-slate-600 border-slate-200', icon: '🚫' }
     };
 
-    let selectedWeekInfo = null; // { year, week, isEven, daysCount, mondayDate, key }
-    let deferredInstallPrompt = null;
+    const DEFAULT_MEMBERS = [
+      { id: 'm1', name: 'Alice', nameUpdatedAt: 0 },
+      { id: 'm2', name: 'Bob', nameUpdatedAt: 0 },
+      { id: 'm3', name: 'Chloé', nameUpdatedAt: 0 },
+      { id: 'm4', name: 'David', nameUpdatedAt: 0 }
+    ];
 
-    function encodeGroupSharePayload(state) {
-      try {
-        const compact = {
-          groupName: state.groupName,
-          groupCode: state.groupCode,
-          members: state.members,
-          weeks: state.weeks,
-          updatedAt: state.updatedAt || Date.now()
-        };
-        const json = JSON.stringify(compact);
-        const bytes = new TextEncoder().encode(json);
-        let bin = '';
-        bytes.forEach(b => { bin += String.fromCharCode(b); });
-        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function decodeGroupSharePayload(encoded) {
-      if (!encoded) return null;
-      try {
-        let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const json = new TextDecoder().decode(bytes);
-        return JSON.parse(json);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function extractInvitePayloadFromURL() {
-      const params = new URLSearchParams(window.location.search);
-      const code = (params.get('code') || '').trim().toUpperCase();
-      const queryGroup = params.get('group');
-
-      let hashGroup = '';
-      if (window.location.hash && window.location.hash.length > 1) {
-        const hashStr = window.location.hash.slice(1);
-        const hashParams = new URLSearchParams(hashStr);
-        hashGroup = hashParams.get('group') || (hashStr.startsWith('group=') ? hashStr.slice(6) : '');
-      }
-
-      const decoded = decodeGroupSharePayload(queryGroup || hashGroup);
-      return { code, decoded };
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-    });
-
-    function triggerPWAInstall() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice.then(() => {
-          deferredInstallPrompt = null;
-        });
-      } else {
-        showToast('Dans Chrome Android : menu ⋮ en haut à droite → « Ajouter à l’écran d’accueil »');
-      }
-    }
-
-    // =========================================================================
-    // INITIALISATION & GESTION DES SEMAINES ISO (PAIRE = 5J, IMPAIRE = 4J)
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      setupPWAManifest();
-      selectedWeekInfo = getISOWeekData(new Date());
-
-      const { code: inviteCode, decoded: invitePayload } = extractInvitePayloadFromURL();
-      const saved = loadLocalState();
-
-      if (invitePayload && Array.isArray(invitePayload.members) && invitePayload.members.length > 0) {
-        const base = (saved && saved.groupCode) ? saved : {
-          groupName: invitePayload.groupName || 'Covouat’🚗 Équipe',
-          groupCode: invitePayload.groupCode || inviteCode || 'COV-0000',
-          isAdmin: false,
-          activeMemberId: invitePayload.members[0].id,
-          members: [],
-          weeks: {},
-          updatedAt: 0
-        };
-        window.appState = base;
-        window.applyIncomingGroupPayload(invitePayload, 'lien d’invitation');
-        showMainApp();
-        return;
-      }
-
-      if (saved && saved.groupCode && Array.isArray(saved.members) && saved.members.length > 0) {
-        window.appState = {
-          ...saved,
-          members: saved.members.map(m => ({ ...m, nameUpdatedAt: Number(m.nameUpdatedAt || 0) }))
-        };
-        if (inviteCode && inviteCode !== saved.groupCode) {
-          document.getElementById('join-group-code').value = inviteCode;
-        }
-        showMainApp();
-      } else {
-        if (inviteCode) {
-          document.getElementById('join-group-code').value = inviteCode;
-        }
-        showOnboarding();
-      }
-    });
-
-    function setupPWAManifest() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="#0f766e"/><text x="256" y="325" font-size="250" text-anchor="middle">🚗</text></svg>`;
-      const manifest = {
-        name: "Covouat’🚗",
-        short_name: "Covouat’🚗",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#f8fafc",
-        theme_color: "#0f766e",
-        icons: [{ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon), sizes: "512x512", type: "image/svg+xml" }]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = URL.createObjectURL(blob);
-      document.head.appendChild(link);
-    }
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function persistState() {
-      const nowTs = Date.now();
-      window.appState.updatedAt = nowTs;
-      if (selectedWeekInfo && window.appState.weeks && window.appState.weeks[selectedWeekInfo.key]) {
-        window.appState.weeks[selectedWeekInfo.key].updatedAt = nowTs;
-      }
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
-      } catch (e) {}
-      if (typeof window.syncGroupToCloud === 'function') {
-        window.syncGroupToCloud(window.appState);
-      }
-    }
-
-    async function forceSyncNow() {
-      const { decoded } = extractInvitePayloadFromURL();
-      if (decoded && Array.isArray(decoded.members) && !isPlaceholderMemberList(decoded.members)) {
-        window.applyIncomingGroupPayload(decoded, 'données du lien');
-      }
-      if (window.appState.groupCode && typeof window.fetchGroupCloudOnce === 'function') {
-        await window.fetchGroupCloudOnce(window.appState.groupCode);
-      }
-      if (window.appState.groupCode && typeof window.subscribeToGroupCloud === 'function') {
-        window.subscribeToGroupCloud(window.appState.groupCode);
-      }
-      if (!isPlaceholderMemberList(window.appState.members)) {
-        persistState();
-      }
-      renderApp();
-      showToast('Noms et données synchronisés');
-    }
-
-    // Calcule la semaine ISO d'une date donnée
-    function getISOWeekData(dateObj) {
-      const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
-      const dayNum = d.getUTCDay() || 7;
-      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-      const isoYear = d.getUTCFullYear();
-
-      // Lundi de cette semaine ISO
-      const monday = new Date(d);
-      monday.setUTCDate(d.getUTCDate() - 3);
-
-      const isEven = (weekNo % 2) === 0;
-      // RÈGLE MÉTIER : Semaine Paire = 5 jours (Lun-Ven), Semaine Impaire = 4 jours (Lun-Jeu)
-      const daysCount = isEven ? 5 : 4;
-      const key = `${isoYear}-W${String(weekNo).padStart(2, '0')}`;
-
-      return { year: isoYear, week: weekNo, isEven, daysCount, mondayDate: monday, key };
-    }
-
-    function changeWeek(deltaWeeks) {
-      const nextMonday = new Date(selectedWeekInfo.mondayDate);
-      nextMonday.setUTCDate(nextMonday.getUTCDate() + deltaWeeks * 7);
-      selectedWeekInfo = getISOWeekData(nextMonday);
-      ensureWeekInitialized(selectedWeekInfo);
-      renderApp();
-    }
-
-    function getDayLabels(weekInfo) {
-      const names = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-      const result = [];
-      for (let i = 0; i < weekInfo.daysCount; i++) {
-        const dt = new Date(weekInfo.mondayDate);
-        dt.setUTCDate(dt.getUTCDate() + i);
-        const dayStr = String(dt.getUTCDate()).padStart(2, '0');
-        const monthStr = String(dt.getUTCMonth() + 1).padStart(2, '0');
-        result.push({
-          index: i,
-          name: names[i],
-          shortDate: `${dayStr}/${monthStr}`,
-          fullLabel: `${names[i]} ${dayStr}/${monthStr}`
-        });
-      }
-      return result;
-    }
-
-    function ensureWeekInitialized(weekInfo) {
-      if (!window.appState.weeks[weekInfo.key]) {
-        window.appState.weeks[weekInfo.key] = {
-          choices: {},
-          manualDrivers: {}
-        };
-      }
-      const wObj = window.appState.weeks[weekInfo.key];
-      if (!wObj.choices) wObj.choices = {};
-      if (!wObj.manualDrivers) wObj.manualDrivers = {};
-
-      window.appState.members.forEach(m => {
-        if (!Array.isArray(wObj.choices[m.id])) {
-          wObj.choices[m.id] = Array(weekInfo.daysCount).fill(null);
-        } else if (wObj.choices[m.id].length !== weekInfo.daysCount) {
-          // Ajuster la longueur si besoin tout en préservant les choix existants
-          const old = wObj.choices[m.id];
-          wObj.choices[m.id] = Array.from({ length: weekInfo.daysCount }, (_, i) => old[i] || null);
-        }
-      });
-    }
-
-    // =========================================================================
-    // CRÉATION & REJOINDRE UN GROUPE
-    // =========================================================================
-    function showOnboarding() {
-      document.getElementById('onboarding-view').classList.remove('hidden');
-      document.getElementById('app-main-views').classList.add('hidden');
-      document.getElementById('bottom-nav').classList.add('hidden');
-      document.getElementById('week-navigator').classList.add('hidden');
-      document.getElementById('header-profile-btn').classList.add('hidden');
-      document.getElementById('header-group-subtitle').textContent = 'Configuration du groupe';
-    }
-
-    function showMainApp() {
-      document.getElementById('onboarding-view').classList.add('hidden');
-      document.getElementById('app-main-views').classList.remove('hidden');
-      document.getElementById('bottom-nav').classList.remove('hidden');
-      document.getElementById('week-navigator').classList.remove('hidden');
-      document.getElementById('header-profile-btn').classList.remove('hidden');
-      ensureWeekInitialized(selectedWeekInfo);
-      renderApp();
-    }
-
-    function openRenameModal() {
-      const pills = document.getElementById('rename-member-pills');
-      pills.innerHTML = window.appState.members.map(m => {
-        const active = m.id === window.appState.activeMemberId;
-        return `
-          <button type="button" onclick="selectMemberForRename('${m.id}')"
-            class="py-2 px-3 rounded-xl text-xs font-extrabold border truncate transition ${
-              active ? 'bg-brand-700 text-white border-brand-700' : 'bg-slate-50 text-slate-700 border-slate-200'
-            }">
-            ${escapeHtml(m.name)}
-          </button>
-        `;
-      }).join('');
-      const current = window.appState.members.find(m => m.id === window.appState.activeMemberId) || window.appState.members[0];
-      document.getElementById('rename-input-field').value = current ? current.name : '';
-      document.getElementById('rename-modal').classList.remove('hidden');
-    }
-
-    function selectMemberForRename(memberId) {
-      window.appState.activeMemberId = memberId;
-      openRenameModal();
-    }
-
-    function closeRenameModal() {
-      document.getElementById('rename-modal').classList.add('hidden');
-    }
-
-    function saveRenamedMember() {
-      const val = document.getElementById('rename-input-field').value.trim();
-      if (!val) {
-        showToast('Veuillez saisir un prénom ou pseudo valide');
-        return;
-      }
-      const target = window.appState.members.find(m => m.id === window.appState.activeMemberId);
-      if (target) {
-        target.name = val;
-        target.nameUpdatedAt = Date.now();
-        persistState();
-        renderApp();
-        closeRenameModal();
-        showToast(`Nom mis à jour : ${val}`);
-      }
-    }
-
-    function createNewGroup() {
-      const gName = document.getElementById('create-group-name').value.trim() || 'Covouat’🚗 Équipe';
-      const m1 = document.getElementById('create-admin-name').value.trim() || 'Membre 1';
-      const m2 = document.getElementById('create-m2').value.trim() || 'Membre 2';
-      const m3 = document.getElementById('create-m3').value.trim() || 'Membre 3';
-      const m4 = document.getElementById('create-m4').value.trim() || 'Membre 4';
-
-      const randomCode = 'COV-' + Math.floor(1000 + Math.random() * 9000);
-      const nowTs = Date.now();
-
-      window.appState = {
-        groupName: gName,
-        groupCode: randomCode,
-        isAdmin: true,
-        activeMemberId: 'm1',
-        members: [
-          { id: 'm1', name: m1, isAdmin: true, nameUpdatedAt: nowTs },
-          { id: 'm2', name: m2, isAdmin: false, nameUpdatedAt: nowTs },
-          { id: 'm3', name: m3, isAdmin: false, nameUpdatedAt: nowTs },
-          { id: 'm4', name: m4, isAdmin: false, nameUpdatedAt: nowTs }
-        ],
+    function createDefaultState() {
+      return {
+        groupName: 'Covouat’🚗 Équipe',
+        groupCode: 'COV-4821',
+        isManager: true,
+        currentUserId: 'm1',
+        updatedAt: Date.now(),
+        members: DEFAULT_MEMBERS.map(m => ({ ...m })),
         weeks: {},
-        updatedAt: nowTs
+        driverOverrides: {} // clé: "YYYY-Www-d|travail" => memberId
       };
-
-      // Pré-remplir une semaine de démonstration pour visualiser immédiatement le fonctionnement
-      seedSampleDataForCurrentWeek();
-      persistState();
-      if (typeof window.subscribeToGroupCloud === 'function') {
-        window.subscribeToGroupCloud(randomCode);
-      }
-      showMainApp();
-      showToast(`Groupe "${gName}" créé ! Invitez vos contacts WhatsApp.`);
     }
 
-    function joinExistingGroup() {
-      const code = document.getElementById('join-group-code').value.trim().toUpperCase();
-      if (!code || code.length < 4) {
-        showToast('Veuillez saisir un code d’invitation valide (ex: COV-4829)');
-        return;
-      }
+    let state = createDefaultState();
+    let activeTab = 'week';
+    let weekOffset = 0; // 0 = semaine courante
+    let selectedAdminDayIndex = 0;
+    let renamingMemberId = null;
+    let deferredInstallPrompt = null;
+    let isSyncingRemote = false;
 
-      const { decoded } = extractInvitePayloadFromURL();
-      const saved = loadLocalState();
-      const hasValidSavedForCode = saved && saved.groupCode === code && Array.isArray(saved.members) && !isPlaceholderMemberList(saved.members);
-
-      if (decoded && Array.isArray(decoded.members) && decoded.members.length > 0 && !isPlaceholderMemberList(decoded.members)) {
-        window.appState = {
-          groupName: decoded.groupName || `Covouat’🚗 (${code})`,
-          groupCode: decoded.groupCode || code,
-          isAdmin: false,
-          activeMemberId: decoded.members[0].id,
-          members: decoded.members.map(m => ({ ...m, nameUpdatedAt: Number(m.nameUpdatedAt || Date.now()) })),
-          weeks: decoded.weeks || {},
-          updatedAt: Number(decoded.updatedAt || Date.now())
-        };
-      } else if (hasValidSavedForCode) {
-        window.appState = {
-          ...saved,
-          isAdmin: false,
-          members: saved.members.map(m => ({ ...m, nameUpdatedAt: Number(m.nameUpdatedAt || Date.now()) }))
-        };
-      } else {
-        const nowTs = Date.now();
-        window.appState = {
-          groupName: `Covouat’🚗 (${code})`,
-          groupCode: code,
-          isAdmin: false,
-          activeMemberId: 'm2',
-          members: [
-            { id: 'm1', name: 'Conducteur 1', isAdmin: true, nameUpdatedAt: nowTs },
-            { id: 'm2', name: 'Conducteur 2', isAdmin: false, nameUpdatedAt: nowTs },
-            { id: 'm3', name: 'Conducteur 3', isAdmin: false, nameUpdatedAt: nowTs },
-            { id: 'm4', name: 'Conducteur 4', isAdmin: false, nameUpdatedAt: nowTs }
-          ],
-          weeks: {},
-          updatedAt: nowTs
-        };
-      }
-
-      ensureWeekInitialized(selectedWeekInfo);
-      if (!isPlaceholderMemberList(window.appState.members)) {
-        persistState();
-      }
-      if (typeof window.subscribeToGroupCloud === 'function') {
-        window.subscribeToGroupCloud(code);
-      }
-      if (typeof window.fetchGroupCloudOnce === 'function') {
-        window.fetchGroupCloudOnce(code);
-      }
-      showMainApp();
-      showToast(`Vous avez rejoint le groupe ${code}`);
+    // =========================================================================
+    // UTILITAIRES CALENDRIER & SEMAINES PAIRES / IMPAIRES (ISO 8601)
+    // =========================================================================
+    function getMondayOfWeek(baseDate, offsetWeeks = 0) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      const day = d.getDay(); // 0 = Dim, 1 = Lun ...
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diffToMonday + offsetWeeks * 7);
+      d.setHours(0, 0, 0, 0);
+      return d;
     }
 
-    function seedSampleDataForCurrentWeek() {
-      const w = selectedWeekInfo;
-      ensureWeekInitialized(w);
-      const choices = window.appState.weeks[w.key].choices;
-      // Exemple parlant : Lundi tout le monde Travail (à 4), Mardi 2 Travail + 2 Réunion (2+2), Mercredi 1 Absent (à 3)
-      const patterns = {
-        m1: ['travail', 'travail', 'travail', 'reunion', 'travail'],
-        m2: ['travail', 'travail', 'travail', 'reunion', 'travail'],
-        m3: ['travail', 'reunion', 'travail', 'travail', 'absent'],
-        m4: ['travail', 'reunion', 'absent',  'travail', 'travail']
+    function getISOWeekInfo(mondayDate) {
+      const target = new Date(Date.UTC(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate()));
+      const dayNum = target.getUTCDay() || 7;
+      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+      const weekNumber = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+      const isoYear = target.getUTCFullYear();
+      const isEven = weekNumber % 2 === 0;
+      const dayCount = isEven ? 5 : 4; // Semaine paire : Lun-Ven (5j) ; impaire : Lun-Jeu (4j)
+      const weekKey = `${isoYear}-W${String(weekNumber).padStart(2, '0')}`;
+
+      const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+      const days = [];
+      for (let i = 0; i < dayCount; i++) {
+        const dt = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + i);
+        const yyyy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getDate()).padStart(2, '0');
+        days.push({
+          index: i,
+          name: dayNames[i],
+          dateObj: dt,
+          isoDate: `${yyyy}-${mm}-${dd}`,
+          shortLabel: `${dayNames[i].slice(0, 3)} ${dd}/${mm}`,
+          fullLabel: `${dayNames[i]} ${dd}/${mm}/${yyyy}`
+        });
+      }
+
+      const endDate = days[days.length - 1].dateObj;
+      const fmtShort = (dt) => `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+
+      return {
+        weekKey,
+        weekNumber,
+        isoYear,
+        isEven,
+        dayCount,
+        days,
+        rangeLabel: `S${weekNumber} • ${fmtShort(mondayDate)} au ${fmtShort(endDate)}`,
+        parityLabel: isEven ? 'Semaine paire' : 'Semaine impaire',
+        ruleLabel: isEven ? 'Semaine paire : Lundi → Vendredi (5 jours)' : 'Semaine impaire : Lundi → Jeudi (4 jours)'
       };
-      Object.keys(patterns).forEach(mid => {
-        if (choices[mid]) {
-          choices[mid] = patterns[mid].slice(0, w.daysCount);
+    }
+
+    function ensureWeekData(weekInfo) {
+      if (!state.weeks[weekInfo.weekKey]) {
+        state.weeks[weekInfo.weekKey] = {
+          submittedBy: {}, // memberId => timestamp
+          choices: {}     // dayIndex => { memberId: 'travail' | 'reunion' | 'absent' | null }
+        };
+      }
+      const wData = state.weeks[weekInfo.weekKey];
+      weekInfo.days.forEach(d => {
+        if (!wData.choices[d.index]) {
+          wData.choices[d.index] = {};
         }
       });
-    }
-
-    function loadDemoScenario() {
-      // Crée une semaine passée + la semaine actuelle pour montrer le calcul cumulé et rétroactif
-      const prevMonday = new Date(selectedWeekInfo.mondayDate);
-      prevMonday.setUTCDate(prevMonday.getUTCDate() - 7);
-      const prevWeek = getISOWeekData(prevMonday);
-      ensureWeekInitialized(prevWeek);
-
-      const mIds = window.appState.members.map(m => m.id);
-      if (mIds.length >= 4) {
-        window.appState.weeks[prevWeek.key].choices[mIds[0]] = Array(prevWeek.daysCount).fill('travail');
-        window.appState.weeks[prevWeek.key].choices[mIds[1]] = Array(prevWeek.daysCount).fill('travail');
-        window.appState.weeks[prevWeek.key].choices[mIds[2]] = Array(prevWeek.daysCount).fill('travail');
-        window.appState.weeks[prevWeek.key].choices[mIds[3]] = Array(prevWeek.daysCount).fill('travail');
-      }
-      seedSampleDataForCurrentWeek();
-      persistState();
-      renderApp();
-      showToast('Données de démonstration chargées (semaine passée + actuelle) !');
-    }
-
-    function resetToOnboarding() {
-      localStorage.removeItem(STORAGE_KEY);
-      showOnboarding();
+      return wData;
     }
 
     // =========================================================================
-    // MOTEUR DE CALCUL CHRONOLOGIQUE (BASE 12 PTS, TRAVAIL VS RÉUNION, RÉTROACTIF)
+    // CALCUL DES VOITURES & POINTS À SOMME NULLE (BASE 12)
     // =========================================================================
-    function computeFullTimeline() {
-      // Trier toutes les semaines enregistrées par ordre chronologique croissant (ex: "2026-W47", "2026-W48")
-      const sortedWeekKeys = Object.keys(window.appState.weeks).sort();
+    function computeChronologicalPointsAndPlans(targetWeekInfo) {
+      // Trie toutes les semaines connues + la semaine cible chronologiquement
+      const allWeekKeys = Array.from(new Set([...Object.keys(state.weeks), targetWeekInfo.weekKey])).sort();
       const cumulativeScores = {};
-      const driverTripsCount = {};
-      const passengerTripsCount = {};
+      state.members.forEach(m => { cumulativeScores[m.id] = 0; });
 
-      window.appState.members.forEach(m => {
-        cumulativeScores[m.id] = 0;
-        driverTripsCount[m.id] = 0;
-        passengerTripsCount[m.id] = 0;
-      });
+      const weekPlans = {};
 
-      const computedWeeks = {};
+      allWeekKeys.forEach(wKey => {
+        // Reconstruit l'info de semaine si possible
+        let wInfo = wKey === targetWeekInfo.weekKey ? targetWeekInfo : null;
+        if (!wInfo) {
+          const match = /^(\d{4})-W(\d{2})$/.exec(wKey);
+          if (match) {
+            const yr = parseInt(match[1], 10);
+            const wk = parseInt(match[2], 10);
+            // Approximation sécurisée du lundi de la semaine ISO
+            const jan4 = new Date(yr, 0, 4);
+            const jan4Day = jan4.getDay() || 7;
+            const mon1 = new Date(yr, 0, 4 - jan4Day + 1);
+            const monTarget = new Date(mon1.getFullYear(), mon1.getMonth(), mon1.getDate() + (wk - 1) * 7);
+            wInfo = getISOWeekInfo(monTarget);
+          }
+        }
+        if (!wInfo) return;
 
-      sortedWeekKeys.forEach(wKey => {
-        const wData = window.appState.weeks[wKey];
-        const parsed = parseWeekKey(wKey);
-        const days = getDayLabels(parsed);
-        const weekDeltas = {};
-        window.appState.members.forEach(m => { weekDeltas[m.id] = 0; });
+        const wData = ensureWeekData(wInfo);
+        const dayPlans = wInfo.days.map(day => {
+          const dayChoices = wData.choices[day.index] || {};
+          const groups = [CHOICES.WORK, CHOICES.MEETING].map(mode => {
+            const participants = state.members
+              .filter(m => dayChoices[m.id] === mode)
+              .map(m => m.id);
 
-        const daysPlans = days.map(day => {
-          const travailIds = [];
-          const reunionIds = [];
-          const absentIds = [];
-          const pendingIds = [];
+            const count = participants.length;
+            const pointsDelta = {};
+            state.members.forEach(m => { pointsDelta[m.id] = 0; });
 
-          window.appState.members.forEach(m => {
-            const st = (wData.choices && wData.choices[m.id]) ? wData.choices[m.id][day.index] : null;
-            if (st === 'travail') travailIds.push(m.id);
-            else if (st === 'reunion') reunionIds.push(m.id);
-            else if (st === 'absent') absentIds.push(m.id);
-            else pendingIds.push(m.id);
-          });
-
-          const cars = [];
-          const dayDeltas = {};
-          window.appState.members.forEach(m => { dayDeltas[m.id] = 0; });
-
-          // Traitement de chaque sous-groupe (Travail puis Réunion)
-          [
-            { category: 'travail', label: 'Voiture Travail', ids: travailIds },
-            { category: 'reunion', label: 'Voiture Réunion', ids: reunionIds }
-          ].forEach(group => {
-            if (group.ids.length === 0) return;
-
-            // Découper par tranches de 4 personnes max si > 4 covoitureurs
-            const chunks = chunkArray(group.ids, 4);
-            chunks.forEach((occupants, chunkIdx) => {
-              const carKey = `${day.index}-${group.category}-${chunkIdx}`;
-              const manualDriver = wData.manualDrivers ? wData.manualDrivers[carKey] : null;
-
-              // Désigner le conducteur : soit forcé par le gestionnaire, soit le score cumulé le plus bas AVANT ce trajet
-              let driverId = occupants[0];
-              if (manualDriver && occupants.includes(manualDriver)) {
-                driverId = manualDriver;
+            let driverId = null;
+            if (count >= 2) {
+              const overrideKey = `${day.isoDate}|${mode}`;
+              const forcedDriver = state.driverOverrides && state.driverOverrides[overrideKey];
+              if (forcedDriver && participants.includes(forcedDriver)) {
+                driverId = forcedDriver;
               } else {
-                driverId = occupants.reduce((lowestId, currId) => {
-                  return cumulativeScores[currId] < cumulativeScores[lowestId] ? currId : lowestId;
-                }, occupants[0]);
+                // Conducteur = score cumulé le plus bas parmi les participants du groupe
+                driverId = participants.slice().sort((a, b) => {
+                  const diff = (cumulativeScores[a] || 0) - (cumulativeScores[b] || 0);
+                  if (diff !== 0) return diff;
+                  return state.members.findIndex(m => m.id === a) - state.members.findIndex(m => m.id === b);
+                })[0];
               }
 
-              const passengerIds = occupants.filter(id => id !== driverId);
-              const n = occupants.length;
-
-              // Barème à somme nulle Base 12
-              let driverPts = 0;
-              let passPts = 0;
-              if (n === 4) { driverPts = 9; passPts = -3; }
-              else if (n === 3) { driverPts = 8; passPts = -4; }
-              else if (n === 2) { driverPts = 6; passPts = -6; }
-              else { driverPts = 0; passPts = 0; }
-
-              // Appliquer immédiatement aux scores cumulés pour que le jour suivant en tienne compte !
-              if (n >= 2) {
-                cumulativeScores[driverId] += driverPts;
-                dayDeltas[driverId] += driverPts;
-                weekDeltas[driverId] += driverPts;
-                driverTripsCount[driverId]++;
-
-                passengerIds.forEach(pid => {
-                  cumulativeScores[pid] += passPts;
-                  dayDeltas[pid] += passPts;
-                  weekDeltas[pid] += passPts;
-                  passengerTripsCount[pid]++;
-                });
-              }
-
-              cars.push({
-                carKey,
-                category: group.category,
-                label: chunks.length > 1 ? `${group.label} #${chunkIdx + 1}` : group.label,
-                driverId,
-                passengerIds,
-                occupantsCount: n,
-                driverPts,
-                passPts,
-                isManualDriver: Boolean(manualDriver && occupants.includes(manualDriver))
+              const share = POINTS_BASE / count; // 4->3, 3->4, 2->6
+              const driverGain = POINTS_BASE - share; // 4->9, 3->8, 2->6
+              participants.forEach(pid => {
+                if (pid === driverId) {
+                  pointsDelta[pid] = driverGain;
+                  cumulativeScores[pid] = (cumulativeScores[pid] || 0) + driverGain;
+                } else {
+                  pointsDelta[pid] = -share;
+                  cumulativeScores[pid] = (cumulativeScores[pid] || 0) - share;
+                }
               });
-            });
+            }
+
+            return {
+              mode,
+              modeLabel: CHOICE_META[mode].label,
+              participants,
+              driverId,
+              pointsDelta
+            };
           });
+
+          const absents = state.members
+            .filter(m => dayChoices[m.id] === CHOICES.ABSENT)
+            .map(m => m.id);
+
+          const unanswered = state.members
+            .filter(m => !dayChoices[m.id])
+            .map(m => m.id);
 
           return {
             day,
-            cars,
-            absentIds,
-            pendingIds,
-            dayDeltas
+            choices: dayChoices,
+            groups,
+            absents,
+            unanswered
           };
         });
 
-        computedWeeks[wKey] = {
-          weekInfo: parsed,
-          daysPlans,
-          weekDeltas,
-          snapshotScoresAfterWeek: { ...cumulativeScores }
-        };
+        weekPlans[wKey] = dayPlans;
       });
 
       return {
         cumulativeScores,
-        driverTripsCount,
-        passengerTripsCount,
-        computedWeeks
+        currentWeekPlan: weekPlans[targetWeekInfo.weekKey] || []
       };
     }
 
-    function parseWeekKey(wKey) {
-      const [yStr, wStr] = wKey.split('-W');
-      const year = parseInt(yStr, 10);
-      const week = parseInt(wStr, 10);
-      // Retrouver le lundi de cette semaine ISO
-      const jan4 = new Date(Date.UTC(year, 0, 4));
-      const dayOfWeek = jan4.getUTCDay() || 7;
-      const monday = new Date(jan4);
-      monday.setUTCDate(jan4.getUTCDate() - dayOfWeek + 1 + (week - 1) * 7);
-      const isEven = (week % 2) === 0;
-      return {
-        year,
-        week,
-        isEven,
-        daysCount: isEven ? 5 : 4,
-        mondayDate: monday,
-        key: wKey
-      };
+    function getMemberName(memberId) {
+      const m = state.members.find(x => x.id === memberId);
+      return m ? m.name : 'Membre';
     }
 
-    function chunkArray(arr, size) {
-      const res = [];
-      for (let i = 0; i < arr.length; i += size) {
-        res.push(arr.slice(i, i + size));
-      }
-      return res;
-    }
-
-    // =========================================================================
-    // RENDU DE L'INTERFACE
-    // =========================================================================
-    window.renderApp = function() {
-      if (!selectedWeekInfo) return;
-      ensureWeekInitialized(selectedWeekInfo);
-
-      const timeline = computeFullTimeline();
-      renderHeader();
-      renderPlanningTab(timeline);
-      renderPollTab();
-      renderScoresTab(timeline);
-      renderAdminTab(timeline);
-    };
-
-    function renderHeader() {
-      document.getElementById('header-group-subtitle').textContent = `${window.appState.groupName} • Code: ${window.appState.groupCode}`;
-      const activeMember = window.appState.members.find(m => m.id === window.appState.activeMemberId) || window.appState.members[0];
-      if (activeMember) {
-        document.getElementById('header-active-user-name').textContent = activeMember.name;
-      }
-      const adminBadge = document.getElementById('header-admin-badge');
-      if (window.appState.isAdmin) adminBadge.classList.remove('hidden');
-      else adminBadge.classList.add('hidden');
-
-      document.getElementById('week-title-label').textContent = `Semaine ${selectedWeekInfo.week}`;
-      const parityBadge = document.getElementById('week-parity-badge');
-      if (selectedWeekInfo.isEven) {
-        parityBadge.textContent = 'PAIRE (5j)';
-        parityBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-teal-300 text-brand-950';
-      } else {
-        parityBadge.textContent = 'IMPAIRE (4j)';
-        parityBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-300 text-amber-950';
-      }
-
-      const days = getDayLabels(selectedWeekInfo);
-      const first = days[0];
-      const last = days[days.length - 1];
-      document.getElementById('week-dates-label').textContent = `${first.name} ${first.shortDate} → ${last.name} ${last.shortDate}`;
-    }
-
-    // -------------------------------------------------------------------------
-    // RENDU ONGLET 1 : PLANNING DE LA SEMAINE
-    // -------------------------------------------------------------------------
-    function renderPlanningTab(timeline) {
-      const wData = window.appState.weeks[selectedWeekInfo.key];
-      const weekPlan = timeline.computedWeeks[selectedWeekInfo.key];
-      const totalMembers = window.appState.members.length;
-
-      // Calculer combien de membres ont rempli tous leurs jours
-      let completedMembers = 0;
-      window.appState.members.forEach(m => {
-        const arr = wData.choices[m.id] || [];
-        if (arr.length === selectedWeekInfo.daysCount && arr.every(v => v !== null)) {
-          completedMembers++;
-        }
+    function isWeekCompleteForAllMembers(weekInfo) {
+      const wData = ensureWeekData(weekInfo);
+      return state.members.every(m => {
+        return weekInfo.days.every(d => {
+          const val = wData.choices[d.index] && wData.choices[d.index][m.id];
+          return val === CHOICES.WORK || val === CHOICES.MEETING || val === CHOICES.ABSENT;
+        });
       });
+    }
 
-      const pct = totalMembers > 0 ? Math.round((completedMembers / totalMembers) * 100) : 0;
-      document.getElementById('poll-completion-text').textContent = `${completedMembers}/${totalMembers} membres ont complété la semaine`;
-      document.getElementById('poll-progress-bar').style.width = `${pct}%`;
+    // =========================================================================
+    // PERSISTANCE LOCALE & SYNCHRONISATION GOOGLE DRIVE (APPS SCRIPT)
+    // =========================================================================
+    function mergeMembers(incomingMembers) {
+      if (!Array.isArray(incomingMembers) || incomingMembers.length === 0) return;
+      state.members = DEFAULT_MEMBERS.map((def, idx) => {
+        const match = incomingMembers.find(x => x && x.id === def.id) || incomingMembers[idx] || {};
+        const localMember = state.members.find(x => x.id === def.id) || def;
+        const incomingTs = Number(match.nameUpdatedAt || 0);
+        const localTs = Number(localMember.nameUpdatedAt || 0);
+        const candidateName = (typeof match.name === 'string' && match.name.trim()) ? match.name.trim() : null;
+        if (candidateName && (incomingTs >= localTs || !localMember.name)) {
+          return {
+            id: def.id,
+            name: candidateName,
+            nameUpdatedAt: incomingTs || Date.now()
+          };
+        }
+        return { ...localMember };
+      });
+    }
 
-      const statusBadge = document.getElementById('poll-status-badge');
-      const allDoneBanner = document.getElementById('all-responded-banner');
-      if (completedMembers === totalMembers && totalMembers > 0) {
-        statusBadge.textContent = '✓ Complet';
-        statusBadge.className = 'text-[11px] font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
-        allDoneBanner.classList.remove('hidden');
+    function applyRemoteState(remotePayload) {
+      if (!remotePayload || typeof remotePayload !== 'object') return;
+      const payloadState = remotePayload.state && typeof remotePayload.state === 'object'
+        ? remotePayload.state
+        : remotePayload;
+
+      if (typeof payloadState.groupName === 'string' && payloadState.groupName.trim()) {
+        state.groupName = payloadState.groupName.trim();
+      }
+      if (typeof payloadState.groupCode === 'string' && payloadState.groupCode.trim()) {
+        state.groupCode = payloadState.groupCode.trim().toUpperCase();
+      }
+      if (Array.isArray(payloadState.members)) {
+        mergeMembers(payloadState.members);
+      }
+      if (payloadState.weeks && typeof payloadState.weeks === 'object') {
+        state.weeks = { ...state.weeks, ...payloadState.weeks };
+      }
+      if (payloadState.driverOverrides && typeof payloadState.driverOverrides === 'object') {
+        state.driverOverrides = { ...state.driverOverrides, ...payloadState.driverOverrides };
+      }
+      if (Number(payloadState.updatedAt || remotePayload.updatedAt || 0) > Number(state.updatedAt || 0)) {
+        state.updatedAt = Number(payloadState.updatedAt || remotePayload.updatedAt || Date.now());
+      }
+    }
+
+    function saveLocalState() {
+      state.updatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Sauvegarde locale impossible:', e);
+      }
+    }
+
+    async function pushToGoogleDrive(silent = true) {
+      if (!DRIVE_SCRIPT_URL || !state.groupCode) return;
+      try {
+        const endpoint = `${DRIVE_SCRIPT_URL}${DRIVE_SCRIPT_URL.includes('?') ? '&' : '?'}code=${encodeURIComponent(state.groupCode)}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            groupCode: state.groupCode,
+            updatedAt: state.updatedAt || Date.now(),
+            state
+          })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        updateSyncStatus('☁️ Synchronisé avec Google Drive', 'text-emerald-700');
+        if (!silent) showToast('Enregistré sur Google Drive');
+      } catch (err) {
+        console.warn('Erreur envoi Google Drive:', err);
+        updateSyncStatus('📱 Sauvegardé localement (Drive en attente)', 'text-amber-700');
+        if (!silent) showToast('Enregistré en local (connexion Drive en attente)');
+      }
+    }
+
+    async function pullFromGoogleDrive(codeOverride = null, silent = true) {
+      const targetCode = (codeOverride || state.groupCode || 'COV-4821').trim().toUpperCase();
+      if (!DRIVE_SCRIPT_URL || !targetCode || isSyncingRemote) return false;
+      isSyncingRemote = true;
+      updateSyncStatus('🔄 Synchronisation Google Drive...', 'text-brand-700');
+      try {
+        const endpoint = `${DRIVE_SCRIPT_URL}${DRIVE_SCRIPT_URL.includes('?') ? '&' : '?'}code=${encodeURIComponent(targetCode)}`;
+        const response = await fetch(endpoint, { method: 'GET' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (data && (data.state || data.members)) {
+          const remoteTs = Number(data.updatedAt || (data.state && data.state.updatedAt) || 0);
+          const localTs = Number(state.updatedAt || 0);
+          const codeMatches = String((data.groupCode || (data.state && data.state.groupCode) || targetCode)).toUpperCase() === targetCode;
+          if (codeMatches && (remoteTs >= localTs || codeOverride)) {
+            applyRemoteState(data);
+            state.groupCode = targetCode;
+            saveLocalState();
+            renderAll();
+          }
+          updateSyncStatus('☁️ Synchronisé avec Google Drive', 'text-emerald-700');
+          if (!silent) showToast('Données synchronisées depuis Google Drive');
+          return true;
+        }
+        updateSyncStatus('☁️ Google Drive prêt', 'text-emerald-700');
+        return false;
+      } catch (err) {
+        console.warn('Erreur lecture Google Drive:', err);
+        updateSyncStatus('📱 Mode local actif', 'text-slate-600');
+        if (!silent) showToast('Impossible de joindre Google Drive pour le moment');
+        return false;
+      } finally {
+        isSyncingRemote = false;
+      }
+    }
+
+    function persistAndSync(silent = true) {
+      saveLocalState();
+      pushToGoogleDrive(silent);
+    }
+
+    async function forceSyncNow(showFeedback = true) {
+      const pushed = await pushToGoogleDrive(true);
+      await pullFromGoogleDrive(state.groupCode, !showFeedback);
+      if (showFeedback && pushed !== false) {
+        showToast('Synchronisation terminée');
+      }
+    }
+
+    function updateSyncStatus(text, colorClass) {
+      const el = document.getElementById('sync-status-text');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `text-[11px] font-semibold ${colorClass}`;
+    }
+
+    // =========================================================================
+    // ACTIONS UTILISATEUR & GESTIONNAIRE
+    // =========================================================================
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...createDefaultState(),
+            ...parsed
+          };
+          mergeMembers(parsed.members || DEFAULT_MEMBERS);
+        }
+      } catch (e) {
+        console.warn('Lecture localStorage impossible:', e);
+      }
+
+      // Vérifie les paramètres d'URL (?code=...&group=...&user=...)
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = (params.get('code') || params.get('group') || '').trim().toUpperCase();
+      const urlGroupName = (params.get('name') || '').trim();
+      const urlUser = (params.get('user') || '').trim().toLowerCase();
+
+      if (urlCode) {
+        state.groupCode = urlCode;
+        state.isManager = false; // Un invité ouvrant un lien d'invitation rejoint en tant que membre
+      }
+      if (urlGroupName) {
+        state.groupName = urlGroupName;
+      }
+      if (['m1', 'm2', 'm3', 'm4'].includes(urlUser)) {
+        state.currentUserId = urlUser;
+      }
+      saveLocalState();
+    }
+
+    function setCurrentUser(memberId) {
+      state.currentUserId = memberId;
+      saveLocalState();
+      renderAll();
+    }
+
+    function setDayChoice(weekKey, dayIndex, memberId, choiceValue) {
+      if (!state.weeks[weekKey]) {
+        state.weeks[weekKey] = { submittedBy: {}, choices: {} };
+      }
+      if (!state.weeks[weekKey].choices[dayIndex]) {
+        state.weeks[weekKey].choices[dayIndex] = {};
+      }
+      state.weeks[weekKey].choices[dayIndex][memberId] = choiceValue;
+      state.weeks[weekKey].submittedBy[memberId] = Date.now();
+      persistAndSync(true);
+      renderAll();
+    }
+
+    function setDriverOverride(isoDate, mode, memberIdOrEmpty) {
+      if (!state.driverOverrides) state.driverOverrides = {};
+      const key = `${isoDate}|${mode}`;
+      if (!memberIdOrEmpty) {
+        delete state.driverOverrides[key];
       } else {
-        statusBadge.textContent = 'En attente';
-        statusBadge.className = 'text-[11px] font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
-        allDoneBanner.classList.add('hidden');
+        state.driverOverrides[key] = memberIdOrEmpty;
       }
-
-      document.getElementById('week-rule-summary').textContent = selectedWeekInfo.isEven
-        ? 'Semaine Paire : Lun → Ven'
-        : 'Semaine Impaire : Lun → Jeu';
-
-      const container = document.getElementById('daily-planning-cards');
-      container.innerHTML = weekPlan.daysPlans.map(dp => {
-        const carsHtml = dp.cars.length === 0
-          ? `<div class="text-xs text-slate-400 italic py-2">Aucune voiture planifiée (tous absents ou en attente de réponse).</div>`
-          : dp.cars.map(car => {
-              const isTravail = car.category === 'travail';
-              const boxCls = isTravail
-                ? 'bg-blue-50/70 border-blue-200/90'
-                : 'bg-purple-50/70 border-purple-200/90';
-              const tagCls = isTravail
-                ? 'bg-blue-600 text-white'
-                : 'bg-purple-600 text-white';
-
-              const driverName = getMemberName(car.driverId);
-              const passNames = car.passengerIds.map(id => getMemberName(id));
-
-              const ptsText = car.occupantsCount >= 2
-                ? `Cond. +${car.driverPts} pts • Pass. ${car.passPts} pts`
-                : `Trajet seul (0 pt)`;
-
-              return `
-                <div class="p-3 rounded-2xl border ${boxCls} space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg ${tagCls}">
-                      ${isTravail ? '🏢' : '🤝'} ${escapeHtml(car.label)} (${car.occupantsCount})
-                    </span>
-                    <span class="text-[11px] font-bold text-slate-600">${ptsText}</span>
-                  </div>
-                  <div class="text-xs text-slate-800 flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-                    <span class="font-extrabold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-lg">
-                      🚘 ${escapeHtml(driverName)} ${car.isManualDriver ? '(forcé)' : ''}
-                    </span>
-                    ${passNames.length > 0
-                      ? `<span class="text-slate-600 font-medium">💺 ${passNames.map(escapeHtml).join(', ')}</span>`
-                      : `<span class="text-slate-400 text-[11px]">Aucun passager</span>`
-                    }
-                  </div>
-                </div>
-              `;
-            }).join('');
-
-        const absentNames = dp.absentIds.map(getMemberName);
-        const pendingNames = dp.pendingIds.map(getMemberName);
-
-        return `
-          <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-black text-slate-900">${dp.day.name}</span>
-                <span class="text-xs font-bold text-slate-400">${dp.day.shortDate}</span>
-              </div>
-              <button onclick="jumpToPollDay(${dp.day.index})" class="text-[11px] font-bold text-brand-700 hover:underline">
-                Modifier →
-              </button>
-            </div>
-
-            <div class="space-y-2">${carsHtml}</div>
-
-            ${(absentNames.length > 0 || pendingNames.length > 0) ? `
-              <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
-                ${absentNames.length > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 font-semibold">✖️ Absents : ${absentNames.map(escapeHtml).join(', ')}</span>` : ''}
-                ${pendingNames.length > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 font-semibold">⏳ En attente : ${pendingNames.map(escapeHtml).join(', ')}</span>` : ''}
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('');
+      persistAndSync(true);
+      renderAll();
     }
 
-    function jumpToPollDay(dayIndex) {
-      switchTab('poll');
+    function toggleManagerRole(checked) {
+      state.isManager = Boolean(checked);
+      saveLocalState();
+      renderAll();
+      showToast(state.isManager ? 'Mode Gestionnaire activé 👑' : 'Mode Membre activé');
     }
 
-    // -------------------------------------------------------------------------
-    // RENDU ONGLET 2 : SONDAGE HEBDOMADAIRE
-    // -------------------------------------------------------------------------
-    function renderPollTab() {
-      const parityText = selectedWeekInfo.isEven
-        ? 'Semaine paire : Lundi à Vendredi (5j)'
-        : 'Semaine impaire : Lundi à Jeudi (4j)';
-      document.getElementById('poll-parity-explanation').textContent = parityText;
-
-      // Sélecteur de membre
-      const selector = document.getElementById('poll-member-selector');
-      selector.innerHTML = window.appState.members.map(m => {
-        const active = m.id === window.appState.activeMemberId;
-        return `
-          <button type="button" onclick="selectActiveMember('${m.id}')"
-            class="py-2 px-2 rounded-2xl text-xs font-extrabold truncate border transition active:scale-95 ${
-              active
-                ? 'bg-brand-700 text-white border-brand-700 shadow-xs'
-                : 'bg-slate-50 text-slate-600 border-slate-200'
-            }">
-            ${escapeHtml(m.name)}
-          </button>
-        `;
-      }).join('');
-
-      const activeMember = window.appState.members.find(m => m.id === window.appState.activeMemberId) || window.appState.members[0];
-      const wData = window.appState.weeks[selectedWeekInfo.key];
-      const memberChoices = wData.choices[activeMember.id] || [];
-      const days = getDayLabels(selectedWeekInfo);
-
-      const listContainer = document.getElementById('poll-days-list');
-      listContainer.innerHTML = days.map(day => {
-        const currentChoice = memberChoices[day.index];
-        return `
-          <div class="bg-white rounded-3xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="text-sm font-black text-slate-900">${day.name}</span>
-                <span class="text-xs font-semibold text-slate-400 ml-1.5">${day.shortDate}</span>
-              </div>
-              <span class="text-[11px] font-bold ${currentChoice ? 'text-emerald-600' : 'text-amber-600'}">
-                ${currentChoice ? `✓ ${STATUS_META[currentChoice].label}` : 'À renseigner'}
-              </span>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
-              ${['travail', 'reunion', 'absent'].map(stKey => {
-                const meta = STATUS_META[stKey];
-                const isSelected = currentChoice === stKey;
-                return `
-                  <button type="button" onclick="setMemberDayChoice('${activeMember.id}', ${day.index}, '${stKey}')"
-                    class="py-2.5 px-2 rounded-2xl text-xs font-extrabold border transition active:scale-95 flex flex-col items-center justify-center gap-0.5 ${
-                      isSelected ? meta.btnActive : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                    }">
-                    <span class="text-base leading-none">${meta.icon}</span>
-                    <span>${meta.label}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      }).join('');
+    function changeWeek(delta) {
+      weekOffset += delta;
+      selectedAdminDayIndex = 0;
+      renderAll();
     }
 
-    function selectActiveMember(memberId) {
-      window.appState.activeMemberId = memberId;
-      persistState();
-      renderPollTab();
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ['week', 'scores', 'group', 'admin'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-nav') === tabName;
+        btn.className = isCurrent
+          ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-xs font-bold text-brand-700 bg-brand-50 transition'
+          : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition';
+      });
+      renderAll();
     }
 
-    function setMemberDayChoice(memberId, dayIndex, statusKey) {
-      ensureWeekInitialized(selectedWeekInfo);
-      window.appState.weeks[selectedWeekInfo.key].choices[memberId][dayIndex] = statusKey;
-      persistState();
-      renderApp();
+    // =========================================================================
+    // RENOMMAGE & GESTION DU GROUPE
+    // =========================================================================
+    function openRenameModal(memberId) {
+      renamingMemberId = memberId || state.currentUserId;
+      const member = state.members.find(m => m.id === renamingMemberId);
+      const input = document.getElementById('rename-modal-input');
+      if (input && member) {
+        input.value = member.name;
+      }
+      document.getElementById('rename-modal').classList.remove('hidden');
+      setTimeout(() => input && input.focus(), 50);
     }
 
-    function fillMemberWeek(statusKey) {
-      const activeId = window.appState.activeMemberId;
-      ensureWeekInitialized(selectedWeekInfo);
-      window.appState.weeks[selectedWeekInfo.key].choices[activeId] = Array(selectedWeekInfo.daysCount).fill(statusKey);
-      persistState();
-      renderApp();
-      showToast(`Toute la semaine définie sur "${STATUS_META[statusKey].label}"`);
+    function closeRenameModal() {
+      renamingMemberId = null;
+      document.getElementById('rename-modal').classList.add('hidden');
     }
 
-    // -------------------------------------------------------------------------
-    // RENDU ONGLET 3 : SCORES CUMULÉS & HISTORIQUE
-    // -------------------------------------------------------------------------
-    function renderScoresTab(timeline) {
-      const scores = timeline.cumulativeScores;
-      const memberIds = window.appState.members.map(m => m.id);
-      const minScore = memberIds.length > 0 ? Math.min(...memberIds.map(id => scores[id])) : 0;
-      const zeroSum = memberIds.reduce((acc, id) => acc + scores[id], 0);
-      document.getElementById('scores-zero-sum').textContent = zeroSum === 0 ? '0 ✓' : zeroSum;
-
-      // Trier du score le plus bas (prioritaire) au plus élevé
-      const sortedMembers = [...window.appState.members].sort((a, b) => scores[a.id] - scores[b.id]);
-
-      const board = document.getElementById('scores-leaderboard');
-      board.innerHTML = sortedMembers.map(m => {
-        const sc = scores[m.id] || 0;
-        const isPriority = sc === minScore;
-        const scColor = sc > 0 ? 'text-emerald-600' : sc < 0 ? 'text-rose-600' : 'text-slate-700';
-
-        return `
-          <div class="p-3.5 rounded-2xl border ${isPriority ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200/80'} flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-2xl bg-brand-700 text-white font-black text-xs flex items-center justify-center shrink-0">
-                ${escapeHtml(m.name.slice(0, 2).toUpperCase())}
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(m.name)}</span>
-                  ${isPriority ? '<span class="text-[10px] font-extrabold bg-amber-500 text-white px-2 py-0.5 rounded-full shrink-0">Prochain cond.</span>' : ''}
-                </div>
-                <div class="text-[11px] text-slate-500 mt-0.5">
-                  🚘 ${timeline.driverTripsCount[m.id] || 0} cond. • 💺 ${timeline.passengerTripsCount[m.id] || 0} pass.
-                </div>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="text-xl font-black ${scColor}">${formatSigned(sc)}</span>
-              <span class="text-[11px] font-bold text-slate-400 block">points</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // Journal des semaines
-      const logContainer = document.getElementById('weeks-history-log');
-      const keysDesc = Object.keys(timeline.computedWeeks).sort().reverse();
-      logContainer.innerHTML = keysDesc.map(k => {
-        const cw = timeline.computedWeeks[k];
-        const deltasBadges = window.appState.members.map(m => {
-          const d = cw.weekDeltas[m.id] || 0;
-          const cls = d > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : d < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-500 border-slate-200';
-          return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border ${cls}">${escapeHtml(m.name)} : ${formatSigned(d)}</span>`;
-        }).join('');
-
-        return `
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-slate-800">Semaine ${cw.weekInfo.week} (${cw.weekInfo.isEven ? 'Paire • 5j' : 'Impaire • 4j'})</span>
-              <button onclick="jumpToWeekKey('${k}')" class="text-[11px] font-bold text-brand-700 underline">Ouvrir</button>
-            </div>
-            <div class="flex flex-wrap gap-1.5">${deltasBadges}</div>
-          </div>
-        `;
-      }).join('');
+    function confirmRenameModal() {
+      const input = document.getElementById('rename-modal-input');
+      const newName = (input ? input.value : '').trim();
+      if (!newName) {
+        showToast('Veuillez saisir un prénom ou pseudo');
+        return;
+      }
+      const targetId = renamingMemberId || state.currentUserId;
+      state.members = state.members.map(m => m.id === targetId ? {
+        ...m,
+        name: newName,
+        nameUpdatedAt: Date.now()
+      } : m);
+      closeRenameModal();
+      persistAndSync(false);
+      renderAll();
     }
 
-    function jumpToWeekKey(wKey) {
-      selectedWeekInfo = parseWeekKey(wKey);
-      renderApp();
-      switchTab('planning');
+    function regenerateGroupCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'COV-';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      document.getElementById('group-code-input').value = code;
     }
 
-    // -------------------------------------------------------------------------
-    // RENDU ONGLET 4 : GROUPE & MODE GESTIONNAIRE (ÉDITION PASSÉ / FUTUR)
-    // -------------------------------------------------------------------------
-    function renderAdminTab(timeline) {
-      document.getElementById('admin-group-name-display').textContent = window.appState.groupName;
-      document.getElementById('admin-group-code-display').textContent = window.appState.groupCode;
+    function saveGroupSettings() {
+      const nameVal = (document.getElementById('group-name-input').value || '').trim();
+      const codeVal = (document.getElementById('group-code-input').value || '').trim().toUpperCase();
+      if (!nameVal || !codeVal) {
+        showToast('Nom et code du groupe obligatoires');
+        return;
+      }
+      state.groupName = nameVal;
+      state.groupCode = codeVal;
+      state.isManager = true;
+      persistAndSync(false);
+      renderAll();
+    }
 
-      const maxNameTs = Math.max(
-        0,
-        ...window.appState.members.map(m => Number(m.nameUpdatedAt || window.appState.updatedAt || 0))
-      );
-      const updatedLabelEl = document.getElementById('names-last-updated-label');
-      if (updatedLabelEl) {
-        if (maxNameTs > 0) {
-          const dt = new Date(maxNameTs);
-          updatedLabelEl.textContent = `Noms à jour : ${dt.toLocaleDateString('fr-FR')} ${dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-        } else {
-          updatedLabelEl.textContent = 'Noms à jour : initialisé';
+    async function joinGroupFromInput() {
+      const raw = (document.getElementById('join-code-input').value || '').trim();
+      if (!raw) {
+        showToast('Entrez un code ou un lien d’invitation');
+        return;
+      }
+      let code = raw.toUpperCase();
+      try {
+        if (raw.startsWith('http')) {
+          const u = new URL(raw);
+          const paramCode = u.searchParams.get('code') || u.searchParams.get('group');
+          if (paramCode) code = paramCode.trim().toUpperCase();
         }
-      }
+      } catch (e) {}
 
-      document.getElementById('admin-mode-toggle').checked = Boolean(window.appState.isAdmin);
-      document.getElementById('admin-editor-container').classList.toggle('hidden', !window.appState.isAdmin);
-      document.getElementById('admin-selected-week-label').textContent =
-        `Semaine ${selectedWeekInfo.week} (${selectedWeekInfo.isEven ? 'Paire • 5j' : 'Impaire • 4j'})`;
-
-      const wData = window.appState.weeks[selectedWeekInfo.key];
-      const weekPlan = timeline.computedWeeks[selectedWeekInfo.key];
-      const days = getDayLabels(selectedWeekInfo);
-
-      const matrixContainer = document.getElementById('admin-matrix-editor');
-      matrixContainer.innerHTML = days.map(day => {
-        const dayPlan = weekPlan ? weekPlan.daysPlans[day.index] : null;
-        const memberRowsHtml = window.appState.members.map(m => {
-          const st = (wData.choices && wData.choices[m.id]) ? wData.choices[m.id][day.index] : null;
-          return `
-            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-b-0">
-              <span class="text-xs font-bold text-slate-700 truncate">${escapeHtml(m.name)}</span>
-              <div class="flex items-center gap-1 shrink-0">
-                ${['travail', 'reunion', 'absent'].map(stKey => {
-                  const meta = STATUS_META[stKey];
-                  const active = st === stKey;
-                  return `
-                    <button type="button" onclick="adminOverrideChoice('${m.id}', ${day.index}, '${stKey}')"
-                      class="px-2 py-1 rounded-lg text-[10px] font-extrabold border transition ${
-                        active ? meta.btnActive : 'bg-slate-50 text-slate-500 border-slate-200'
-                      }">
-                      ${meta.icon} ${meta.label}
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        const carsOverrideHtml = (dayPlan && dayPlan.cars.length > 0)
-          ? `<div class="mt-2 pt-2 border-t border-slate-200/80 space-y-1.5">
-              ${dayPlan.cars.map(car => {
-                const occupants = [car.driverId, ...car.passengerIds];
-                return `
-                  <div class="flex items-center justify-between gap-2 text-[11px]">
-                    <span class="font-bold text-slate-600 truncate">${escapeHtml(car.label)} :</span>
-                    <select onchange="adminForceDriver('${car.carKey}', this.value)"
-                      class="px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 font-extrabold text-slate-800">
-                      ${occupants.map(oid => `
-                        <option value="${oid}" ${oid === car.driverId ? 'selected' : ''}>
-                          🚘 ${escapeHtml(getMemberName(oid))}
-                        </option>
-                      `).join('')}
-                    </select>
-                  </div>
-                `;
-              }).join('')}
-            </div>`
-          : '';
-
-        return `
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <div class="text-xs font-black text-slate-900 mb-1">${day.name} ${day.shortDate}</div>
-            <div>${memberRowsHtml}</div>
-            ${carsOverrideHtml}
-          </div>
-        `;
-      }).join('');
-
-      const membersListEl = document.getElementById('admin-members-list');
-      membersListEl.innerHTML = window.appState.members.map(m => `
-        <div class="flex items-center justify-between gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <input type="text" value="${escapeHtml(m.name)}" maxlength="18"
-            onchange="adminRenameMember('${m.id}', this.value)"
-            class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-brand-600" />
-          ${window.appState.members.length > 2 ? `
-            <button type="button" onclick="removeMember('${m.id}')" aria-label="Supprimer ${escapeHtml(m.name)}"
-              class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">
-              ✕
-            </button>
-          ` : ''}
-        </div>
-      `).join('');
+      state.groupCode = code;
+      state.isManager = false;
+      saveLocalState();
+      await pullFromGoogleDrive(code, false);
+      renderAll();
     }
 
-    function adminRenameMember(memberId, newName) {
-      const trimmed = newName.trim();
-      if (!trimmed) return;
-      const member = window.appState.members.find(m => m.id === memberId);
-      if (member) {
-        member.name = trimmed;
-        member.nameUpdatedAt = Date.now();
-        persistState();
-        renderApp();
-        showToast(`Membre renommé en "${trimmed}"`);
+    function buildInviteLink() {
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const params = new URLSearchParams();
+      params.set('code', state.groupCode);
+      params.set('name', state.groupName);
+      return `${baseUrl}?${params.toString()}`;
+    }
+
+    function copyInviteLink() {
+      const link = buildInviteLink();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          showToast('Lien d’invitation copié !');
+        }).catch(() => {
+          showToast('Copiez le lien affiché ci-dessous');
+        });
+      } else {
+        showToast('Copiez le lien affiché ci-dessous');
       }
     }
 
-    function toggleAdminRole(checked) {
-      window.appState.isAdmin = checked;
-      persistState();
-      renderApp();
-    }
-
-    function adminOverrideChoice(memberId, dayIndex, newStatus) {
-      ensureWeekInitialized(selectedWeekInfo);
-      window.appState.weeks[selectedWeekInfo.key].choices[memberId][dayIndex] = newStatus;
-      persistState();
-      renderApp();
-      showToast(`Choix modifié (recalcul rétroactif effectué)`);
-    }
-
-    function adminForceDriver(carKey, driverId) {
-      ensureWeekInitialized(selectedWeekInfo);
-      window.appState.weeks[selectedWeekInfo.key].manualDrivers[carKey] = driverId;
-      persistState();
-      renderApp();
-      showToast(`Conducteur mis à jour`);
-    }
-
-    function addMember() {
-      const input = document.getElementById('new-member-name');
-      const name = input.value.trim();
-      if (!name) return;
-      const newId = 'm' + Date.now();
-      window.appState.members.push({ id: newId, name, isAdmin: false, nameUpdatedAt: Date.now() });
-      input.value = '';
-      ensureWeekInitialized(selectedWeekInfo);
-      persistState();
-      renderApp();
-      showToast(`${name} ajouté au groupe !`);
-    }
-
-    function removeMember(memberId) {
-      window.appState.members = window.appState.members.filter(m => m.id !== memberId);
-      if (window.appState.activeMemberId === memberId && window.appState.members.length > 0) {
-        window.appState.activeMemberId = window.appState.members[0].id;
-      }
-      persistState();
-      renderApp();
-      showToast('Membre retiré');
+    function inviteContactsOnWhatsApp() {
+      const link = buildInviteLink();
+      const namesList = state.members.map(m => m.name).join(', ');
+      const text = [
+        `🚗 *Invitation au groupe Covouat’🚗 : ${state.groupName}*`,
+        `Code : *${state.groupCode}*`,
+        `Participants : ${namesList}`,
+        ``,
+        `Chaque samedi matin, votez pour la semaine (Travail / Réunion / Absent) :`,
+        `${link}`
+      ].join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     }
 
     // =========================================================================
-    // INTÉGRATIONS WHATSAPP (INVITATION, RAPPEL SAMEDI MATIN, PLANNING SEMAINE)
+    // PARTAGE WHATSAPP PLANNING & RAPPEL SAMEDI MATIN
     // =========================================================================
-    function openInviteModal() {
-      const encodedPayload = encodeGroupSharePayload(window.appState);
-      const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      const shareUrl = encodedPayload
-        ? `${baseUrl}?code=${encodeURIComponent(window.appState.groupCode)}#group=${encodedPayload}`
-        : `${baseUrl}?code=${encodeURIComponent(window.appState.groupCode)}`;
-      const currentNames = window.appState.members.map(m => m.name).join(', ');
-      const msg =
-        `🚗 *Invitation sur Covouat’🚗*\n\n` +
-        `Salut ! Je t'invite à rejoindre notre groupe de covoiturage *${window.appState.groupName}*.\n` +
-        `👥 *Participants :* ${currentNames}\n\n` +
-        `🔑 *Code du groupe :* ${window.appState.groupCode}\n` +
-        `📲 *Lien direct :* ${shareUrl}\n\n` +
-        `_Chaque samedi matin, pense à indiquer tes jours Travail / Réunion / Absent pour générer automatiquement nos voitures !_`;
+    function formatWeekPlanningMessage(weekInfo, weekPlan) {
+      const lines = [
+        `🚗 *PLANNING COVOIT’🚗 — ${state.groupName}*`,
+        `📅 *${weekInfo.rangeLabel}* (${weekInfo.parityLabel} : ${weekInfo.dayCount} jours)`,
+        ``
+      ];
 
-      openWhatsAppDialog('Inviter des contacts sur WhatsApp', 'Partagez ce lien et ce code à vos covoitureurs :', msg);
-    }
-
-    function sendSaturdayReminderWhatsApp() {
-      // Cibler automatiquement la semaine prochaine pour le rappel du samedi matin
-      const nextMonday = new Date(selectedWeekInfo.mondayDate);
-      nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
-      const targetWeek = getISOWeekData(nextMonday);
-      const parityStr = targetWeek.isEven
-        ? `Semaine ${targetWeek.week} *PAIRE* (Lundi à Vendredi - 5 jours)`
-        : `Semaine ${targetWeek.week} *IMPAIRE* (Lundi à Jeudi - 4 jours)`;
-
-      const msg =
-        `⏰ *RAPPEL SAMEDI MATIN — Covouat’🚗*\n` +
-        `Groupe : *${window.appState.groupName}*\n\n` +
-        `Bonjour à tous ! Merci de renseigner vos choix dans *Covouat’🚗* pour la :\n` +
-        `📅 *${parityStr}*\n\n` +
-        `Pour chaque jour, choisissez parmi :\n` +
-        `🏢 *Travail*\n` +
-        `🤝 *Réunion*\n` +
-        `❌ *Absent*\n\n` +
-        `_Dès que les 4 membres ont répondu, le planning des voitures et conducteurs sera envoyé ici !_`;
-
-      openWhatsAppDialog('Rappel du Samedi Matin', `Prépare le rappel WhatsApp pour la Semaine ${targetWeek.week} (${targetWeek.isEven ? 'Paire' : 'Impaire'}) :`, msg);
-    }
-
-    function openPublishPlanningModal() {
-      const timeline = computeFullTimeline();
-      const weekPlan = timeline.computedWeeks[selectedWeekInfo.key];
-      const parityLabel = selectedWeekInfo.isEven ? 'PAIRE (Lun-Ven)' : 'IMPAIRE (Lun-Jeu)';
-
-      let lines = [];
-      lines.push(`🚗 *PLANNING COVOUAT’🚗 — Semaine ${selectedWeekInfo.week} (${parityLabel})*`);
-      lines.push(`Groupe : *${window.appState.groupName}*`);
-      lines.push(``);
-
-      weekPlan.daysPlans.forEach(dp => {
-        lines.push(`📅 *${dp.day.name} ${dp.day.shortDate}*`);
-        if (dp.cars.length === 0) {
-          lines.push(`   • Aucune voiture`);
-        } else {
-          dp.cars.forEach(car => {
-            const icon = car.category === 'travail' ? '🏢' : '🤝';
-            const driver = getMemberName(car.driverId);
-            const pass = car.passengerIds.map(getMemberName).join(', ');
-            if (car.occupantsCount >= 2) {
-              lines.push(`   • ${icon} *${car.label}* : 🚘 *${driver}* (+${car.driverPts}) | 💺 ${pass} (${car.passPts})`);
-            } else {
-              lines.push(`   • ${icon} *${car.label}* : 🧍 ${driver} (seul, 0 pt)`);
-            }
+      weekPlan.forEach(item => {
+        lines.push(`📍 *${item.day.fullLabel}*`);
+        item.groups.forEach(grp => {
+          if (grp.participants.length === 0) return;
+          const driverName = grp.driverId ? getMemberName(grp.driverId) : 'À définir';
+          const paxNames = grp.participants.map(pid => {
+            const n = getMemberName(pid);
+            const delta = grp.pointsDelta[pid] || 0;
+            const sign = delta > 0 ? `+${delta}` : `${delta}`;
+            return pid === grp.driverId ? `🚘 *${n}* (${sign})` : `${n} (${sign})`;
           });
+          lines.push(`  • *${grp.modeLabel}* (${grp.participants.length} pers.) : ${paxNames.join(', ')} — Conducteur : *${driverName}*`);
+        });
+        if (item.absents.length > 0) {
+          lines.push(`  • _Absents : ${item.absents.map(getMemberName).join(', ')}_`);
         }
-        if (dp.absentIds.length > 0) {
-          lines.push(`   • ❌ Absents : ${dp.absentIds.map(getMemberName).join(', ')}`);
+        if (item.unanswered.length > 0) {
+          lines.push(`  • ⏳ _En attente : ${item.unanswered.map(getMemberName).join(', ')}_`);
         }
         lines.push(``);
       });
 
-      lines.push(`🏆 *COMPTEURS CUMULÉS À JOUR :*`);
-      const sorted = [...window.appState.members].sort((a, b) => timeline.cumulativeScores[a.id] - timeline.cumulativeScores[b.id]);
-      sorted.forEach((m, idx) => {
-        const sc = timeline.cumulativeScores[m.id] || 0;
-        const tag = idx === 0 ? ' 👈 _(prioritaire)_' : '';
-        lines.push(`• ${m.name} : *${formatSigned(sc)} pts*${tag}`);
-      });
-
-      openWhatsAppDialog('Planning hebdomadaire WhatsApp', 'Récapitulatif prêt à envoyer dans votre groupe Covouat’🚗 :', lines.join('\n'));
+      return lines.join('\n').trim();
     }
 
-    function openWhatsAppDialog(title, desc, messageText) {
-      document.getElementById('wa-modal-title').textContent = title;
-      document.getElementById('wa-modal-desc').textContent = desc;
-      document.getElementById('wa-modal-text').value = messageText;
-      document.getElementById('wa-modal-link').href = `https://wa.me/?text=${encodeURIComponent(messageText)}`;
-      document.getElementById('whatsapp-modal').classList.remove('hidden');
+    function shareCurrentWeekOnWhatsApp() {
+      const monday = getMondayOfWeek(new Date(), weekOffset);
+      const weekInfo = getISOWeekInfo(monday);
+      const { currentWeekPlan } = computeChronologicalPointsAndPlans(weekInfo);
+      const msg = formatWeekPlanningMessage(weekInfo, currentWeekPlan);
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     }
 
-    function closeWhatsAppModal() {
-      document.getElementById('whatsapp-modal').classList.add('hidden');
+    function sendSaturdayReminderWhatsApp() {
+      // Cible la semaine suivante si on est déjà en fin de semaine, ou la semaine affichée
+      const targetMonday = getMondayOfWeek(new Date(), weekOffset === 0 ? 1 : weekOffset);
+      const targetWeek = getISOWeekInfo(targetMonday);
+      const link = buildInviteLink();
+      const msg = [
+        `⏰ *RAPPEL SAMEDI MATIN — Covouat’🚗 (${state.groupName})*`,
+        `C'est l'heure de faire vos choix pour *${targetWeek.rangeLabel}* !`,
+        `👉 *${targetWeek.parityLabel}* : *${targetWeek.ruleLabel}*`,
+        ``,
+        `Indiquez pour chaque jour : *Travail*, *Réunion* ou *Absent*.`,
+        `Dès que tout le monde a répondu, les voitures et conducteurs sont calculés automatiquement !`,
+        `🔗 Ouvrir Covouat’ : ${link}`
+      ].join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     }
 
-    function copyWhatsAppModalText() {
-      const ta = document.getElementById('wa-modal-text');
-      ta.select();
-      ta.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Message copié dans le presse-papiers !');
-        closeWhatsAppModal();
-      } catch (e) {
-        showToast('Sélectionnez le texte pour le copier');
-      }
-    }
-
-    // Génère un événement calendrier récurrent tous les samedis à 9h00 (.ics)
-    function downloadSaturdayICS() {
+    function downloadSaturdayAlarmIcs() {
       const now = new Date();
-      // Trouver le prochain samedi
-      const diff = (6 - now.getDay() + 7) % 7;
-      const nextSat = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff, 9, 0, 0);
-      const pad = n => String(n).padStart(2, '0');
-      const dtStart = `${nextSat.getFullYear()}${pad(nextSat.getMonth() + 1)}${pad(nextSat.getDate())}T090000`;
-
+      const stamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
       const ics = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Covouat//FR',
+        'PRODID:-//Covouat//Samedi Covoit//FR',
         'BEGIN:VEVENT',
-        `UID:covouat-samedi-${Date.now()}@covouat.app`,
-        `DTSTAMP:${dtStart}`,
-        `DTSTART:${dtStart}`,
+        `UID:covouat-samedi-${state.groupCode}@app`,
+        `DTSTAMP:${stamp}`,
+        'DTSTART:20261128T090000',
+        'DTEND:20261128T091500',
+        `SUMMARY:🚗 Rappel Covouat’🚗 — Choix semaine (${state.groupName})`,
+        'DESCRIPTION:Ouvrez Covouat et envoyez le rappel du samedi matin sur WhatsApp pour renseigner Travail, Réunion ou Absent.',
         'RRULE:FREQ=WEEKLY;BYDAY=SA',
-        'SUMMARY:🚗 Covouat’🚗 — Rappel choix covoiturage semaine',
-        'DESCRIPTION:Envoyer le rappel du samedi matin sur le groupe WhatsApp Covouat’🚗 et remplir ses jours Travail / Réunion / Absent.',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT0M',
-        'ACTION:DISPLAY',
-        'DESCRIPTION:Rappel Covouat’🚗',
-        'END:VALARM',
         'END:VEVENT',
         'END:VCALENDAR'
       ].join('\r\n');
@@ -2020,65 +1178,315 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Rappel_Samedi_Covouat.ics';
+      a.download = 'Covouat-Rappel-Samedi.ics';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Rappel récurrent Samedi 9h00 téléchargé !');
-    }
-
-    function exportCSV() {
-      const timeline = computeFullTimeline();
-      const memberNames = window.appState.members.map(m => m.name);
-      const header = ['Semaine', 'Parite', ...memberNames].join(';');
-      const rows = Object.keys(timeline.computedWeeks).sort().map(k => {
-        const cw = timeline.computedWeeks[k];
-        const vals = window.appState.members.map(m => cw.weekDeltas[m.id] || 0);
-        return [k, cw.weekInfo.isEven ? 'Paire (5j)' : 'Impaire (4j)', ...vals].join(';');
-      });
-      const csv = '\uFEFF' + [header, ...rows].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Covouat_Historique_Points.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Alarme samedi 9h téléchargée (.ics)');
     }
 
     // =========================================================================
-    // NAVIGATION ONGLETS & UTILITAIRES
+    // RENDU INTERFACE
     // =========================================================================
-    function switchTab(tabName) {
-      ['planning', 'poll', 'scores', 'admin'].forEach(t => {
-        const panel = document.getElementById(`tab-${t}`);
-        const nav = document.getElementById(`nav-${t}`);
-        if (t === tabName) {
-          panel.classList.remove('hidden');
-          nav.classList.add('text-brand-700', 'bg-brand-50', 'font-extrabold');
-          nav.classList.remove('text-slate-500', 'font-semibold');
-        } else {
-          panel.classList.add('hidden');
-          nav.classList.remove('text-brand-700', 'bg-brand-50', 'font-extrabold');
-          nav.classList.add('text-slate-500', 'font-semibold');
-        }
-      });
+    function renderAll() {
+      const monday = getMondayOfWeek(new Date(), weekOffset);
+      const weekInfo = getISOWeekInfo(monday);
+      const weekData = ensureWeekData(weekInfo);
+      const { cumulativeScores, currentWeekPlan } = computeChronologicalPointsAndPlans(weekInfo);
+
+      // En-tête
+      const me = state.members.find(m => m.id === state.currentUserId) || state.members[0];
+      document.getElementById('header-my-name').textContent = me ? me.name : 'Moi';
+      document.getElementById('header-group-subtitle').textContent = `${state.groupName} • ${state.groupCode}`;
+      const roleBadge = document.getElementById('header-role-badge');
+      if (state.isManager) {
+        roleBadge.textContent = '👑 Gestionnaire';
+        roleBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0';
+      } else {
+        roleBadge.textContent = 'Membre';
+        roleBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 shrink-0';
+      }
+
+      // Sélecteur utilisateur actif
+      const pillsEl = document.getElementById('current-user-pills');
+      pillsEl.innerHTML = state.members.map(m => {
+        const active = m.id === state.currentUserId;
+        return `
+          <button
+            type="button"
+            onclick="setCurrentUser('${m.id}')"
+            class="px-3 py-1 rounded-full text-xs font-bold shrink-0 transition ${
+              active
+                ? 'bg-brand-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }"
+          >
+            ${escapeHtml(m.name)}
+          </button>
+        `;
+      }).join('');
+
+      // Bannière tout le monde a répondu
+      const allAnswered = isWeekCompleteForAllMembers(weekInfo);
+      document.getElementById('all-answered-banner').classList.toggle('hidden', !allAnswered);
+
+      // Infos semaine
+      document.getElementById('week-title').textContent = weekInfo.rangeLabel;
+      const parityBadge = document.getElementById('week-parity-badge');
+      parityBadge.textContent = weekInfo.parityLabel;
+      parityBadge.className = weekInfo.isEven
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      document.getElementById('week-days-rule').textContent = weekInfo.ruleLabel;
+
+      // État de complétion par membre
+      let completedMembersCount = 0;
+      const completionGrid = document.getElementById('members-completion-grid');
+      completionGrid.innerHTML = state.members.map(m => {
+        const answeredDays = weekInfo.days.filter(d => {
+          const c = weekData.choices[d.index] && weekData.choices[d.index][m.id];
+          return c === CHOICES.WORK || c === CHOICES.MEETING || c === CHOICES.ABSENT;
+        }).length;
+        const isDone = answeredDays === weekInfo.dayCount;
+        if (isDone) completedMembersCount++;
+        return `
+          <div class="p-2.5 rounded-2xl border ${isDone ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/80'} flex items-center justify-between gap-1">
+            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(m.name)}</span>
+            <span class="text-[11px] font-extrabold ${isDone ? 'text-emerald-700' : 'text-slate-500'} shrink-0">
+              ${isDone ? '✓ OK' : `${answeredDays}/${weekInfo.dayCount}`}
+            </span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('completion-counter').textContent = `${completedMembersCount}/${state.members.length} complets`;
+
+      // Cartes des jours de la semaine
+      const daysContainer = document.getElementById('days-container');
+      daysContainer.innerHTML = currentWeekPlan.map(dayItem => {
+        const myChoice = dayItem.choices[state.currentUserId] || null;
+        const groupsHtml = dayItem.groups.map(grp => {
+          if (grp.participants.length === 0) return '';
+          const driverName = grp.driverId ? getMemberName(grp.driverId) : null;
+          const paxBadges = grp.participants.map(pid => {
+            const isDriver = pid === grp.driverId;
+            const delta = grp.pointsDelta[pid] || 0;
+            const deltaStr = delta > 0 ? `+${delta}` : `${delta}`;
+            return `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold ${
+                isDriver
+                  ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                  : 'bg-white text-slate-700 border border-slate-200'
+              }">
+                ${isDriver ? '🚘' : '💺'} ${escapeHtml(getMemberName(pid))}
+                <span class="text-[10px] ${delta > 0 ? 'text-emerald-700' : delta < 0 ? 'text-rose-600' : 'text-slate-500'}">(${deltaStr})</span>
+              </span>
+            `;
+          }).join('');
+
+          return `
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800">
+                  ${CHOICE_META[grp.mode].icon} Voiture ${grp.modeLabel} (${grp.participants.length} pers.)
+                </span>
+                ${
+                  driverName
+                    ? `<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg">Conducteur : ${escapeHtml(driverName)}</span>`
+                    : `<span class="text-[11px] font-semibold text-slate-500">Seul (0 pt)</span>`
+                }
+              </div>
+              <div class="flex flex-wrap gap-1.5">${paxBadges}</div>
+            </div>
+          `;
+        }).filter(Boolean).join('');
+
+        const absentLine = dayItem.absents.length > 0
+          ? `<p class="text-[11px] text-slate-500">🚫 Absent(s) : <span class="font-semibold text-slate-700">${dayItem.absents.map(getMemberName).map(escapeHtml).join(', ')}</span></p>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-3xl p-4 shadow-soft border border-slate-200/70 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900">${dayItem.day.fullLabel}</h3>
+              ${
+                myChoice
+                  ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${CHOICE_META[myChoice].badge}">${CHOICE_META[myChoice].icon} ${CHOICE_META[myChoice].label}</span>`
+                  : `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">À renseigner</span>`
+              }
+            </div>
+
+            <!-- Boutons de choix pour l'utilisateur actif -->
+            <div class="grid grid-cols-3 gap-2">
+              ${[CHOICES.WORK, CHOICES.MEETING, CHOICES.ABSENT].map(cKey => {
+                const meta = CHOICE_META[cKey];
+                const selected = myChoice === cKey;
+                return `
+                  <button
+                    type="button"
+                    onclick="setDayChoice('${weekInfo.weekKey}', ${dayItem.day.index}, '${state.currentUserId}', '${cKey}')"
+                    class="py-2.5 px-2 rounded-2xl text-xs font-extrabold border transition active:scale-95 flex items-center justify-center gap-1.5 ${
+                      selected
+                        ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }"
+                  >
+                    <span>${meta.icon}</span>
+                    <span>${meta.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${groupsHtml || `<p class="text-xs text-slate-400 italic">Aucune voiture formée pour l'instant.</p>`}
+            ${absentLine}
+          </div>
+        `;
+      }).join('');
+
+      // Onglet Scores
+      const sortedMembers = state.members.slice().sort((a, b) => (cumulativeScores[a.id] || 0) - (cumulativeScores[b.id] || 0));
+      const minScore = sortedMembers.length ? (cumulativeScores[sortedMembers[0].id] || 0) : 0;
+      document.getElementById('scores-leaderboard').innerHTML = sortedMembers.map((m, idx) => {
+        const sc = cumulativeScores[m.id] || 0;
+        const isPriorityDriver = sc === minScore;
+        const scLabel = sc > 0 ? `+${sc} pts` : `${sc} pts`;
+        return `
+          <div class="p-3.5 rounded-2xl border ${isPriorityDriver ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200/80'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xs font-extrabold text-slate-700 shrink-0">
+                ${idx + 1}
+              </span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(m.name)}</span>
+                  ${isPriorityDriver ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">🚘 Prioritaire</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-500">${isPriorityDriver ? 'Score le plus bas : prochain à conduire' : 'En attente de son tour'}</p>
+              </div>
+            </div>
+            <span class="text-base font-extrabold ${sc > 0 ? 'text-emerald-700' : sc < 0 ? 'text-rose-600' : 'text-slate-700'} shrink-0">
+              ${scLabel}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // Onglet Groupe
+      document.getElementById('group-card-title').textContent = state.groupName;
+      document.getElementById('group-card-code').textContent = `Code d'invitation : ${state.groupCode}`;
+      const nameInput = document.getElementById('group-name-input');
+      if (document.activeElement !== nameInput) nameInput.value = state.groupName;
+      const codeInput = document.getElementById('group-code-input');
+      if (document.activeElement !== codeInput) codeInput.value = state.groupCode;
+      document.getElementById('invite-link-display').value = buildInviteLink();
+
+      document.getElementById('group-members-list').innerHTML = state.members.map(m => {
+        const sc = cumulativeScores[m.id] || 0;
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(m.name)}</div>
+              <div class="text-[11px] text-slate-500">Solde : <span class="font-bold">${sc > 0 ? '+' + sc : sc} pts</span></div>
+            </div>
+            <button
+              type="button"
+              onclick="openRenameModal('${m.id}')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 shrink-0"
+            >
+              ✏️ Renommer
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Onglet Gestionnaire
+      document.getElementById('manager-lock-toggle').checked = Boolean(state.isManager);
+      if (selectedAdminDayIndex >= weekInfo.days.length) {
+        selectedAdminDayIndex = 0;
+      }
+      document.getElementById('admin-day-pills').innerHTML = weekInfo.days.map((d, idx) => {
+        const active = idx === selectedAdminDayIndex;
+        return `
+          <button
+            type="button"
+            onclick="selectAdminDay(${idx})"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${
+              active ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }"
+          >
+            ${d.shortLabel}
+          </button>
+        `;
+      }).join('');
+
+      const activeAdminDayPlan = currentWeekPlan[selectedAdminDayIndex] || currentWeekPlan[0];
+      if (activeAdminDayPlan) {
+        const memberRowsHtml = state.members.map(m => {
+          const currentChoice = activeAdminDayPlan.choices[m.id] || '';
+          return `
+            <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(m.name)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${[CHOICES.WORK, CHOICES.MEETING, CHOICES.ABSENT].map(cKey => {
+                  const active = currentChoice === cKey;
+                  return `
+                    <button
+                      type="button"
+                      onclick="setDayChoice('${weekInfo.weekKey}', ${activeAdminDayPlan.day.index}, '${m.id}', '${cKey}')"
+                      class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${
+                        active ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200'
+                      }"
+                    >
+                      ${CHOICE_META[cKey].short}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const driverSelectorsHtml = activeAdminDayPlan.groups.map(grp => {
+          if (grp.participants.length < 2) return '';
+          const overrideKey = `${activeAdminDayPlan.day.isoDate}|${grp.mode}`;
+          const currentOverride = (state.driverOverrides && state.driverOverrides[overrideKey]) || '';
+          return `
+            <div class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">Conducteur ${grp.modeLabel} :</span>
+              <select
+                onchange="setDriverOverride('${activeAdminDayPlan.day.isoDate}', '${grp.mode}', this.value)"
+                class="px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-bold text-slate-800"
+              >
+                <option value="">Auto (score min : ${escapeHtml(getMemberName(grp.driverId))})</option>
+                ${grp.participants.map(pid => `
+                  <option value="${pid}" ${currentOverride === pid ? 'selected' : ''}>
+                    ${escapeHtml(getMemberName(pid))}
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+          `;
+        }).filter(Boolean).join('');
+
+        document.getElementById('admin-day-editor').innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">${activeAdminDayPlan.day.fullLabel}</h3>
+            <span class="text-[11px] font-semibold text-slate-500">Recalcul automatique des points</span>
+          </div>
+          <div class="space-y-2">${memberRowsHtml}</div>
+          ${driverSelectorsHtml ? `<div class="pt-2 border-t border-slate-100 space-y-2">${driverSelectorsHtml}</div>` : ''}
+        `;
+      }
     }
 
-    function getMemberName(id) {
-      const m = window.appState.members.find(x => x.id === id);
-      return m ? m.name : 'Inconnu';
-    }
-
-    function formatSigned(val) {
-      return val > 0 ? `+${val}` : `${val}`;
+    function selectAdminDay(idx) {
+      selectedAdminDayIndex = idx;
+      renderAll();
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -2087,12 +1495,46 @@
 
     let toastTimer = null;
     function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
+      const box = document.getElementById('toast-box');
+      const txt = document.getElementById('toast-message');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
     }
+
+    // PWA Installation Android
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function triggerInstallPrompt() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(() => {
+          deferredInstallPrompt = null;
+        });
+      } else {
+        showToast('Menu Android (⋮) → « Ajouter à l’écran d’accueil »');
+      }
+    }
+
+    // Initialisation au chargement
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialState();
+      renderAll();
+      pullFromGoogleDrive(state.groupCode, true);
+      // Rafraîchissement léger périodique toutes les 45s
+      setInterval(() => {
+        if (!document.hidden) {
+          pullFromGoogleDrive(state.groupCode, true);
+        }
+      }, 45000);
+    });
   </script>
 </body>
 </html>
