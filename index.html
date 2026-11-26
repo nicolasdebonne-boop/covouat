@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Covouat’🚗 — Covoiturage Équitable</title>
+  
+  <!-- Configuration PWA & Android Mobile App -->
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Covouat’🚗" />
+  <meta name="description" content="Application de gestion de covoiturage équitable à 12 points avec partage WhatsApp." />
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23059669'/><text x='50' y='68' font-size='56' text-anchor='middle'>🚗</text></svg>" />
+
+  <!-- Tailwind CSS & Google Fonts (Plus Jakarta Sans / Inter) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Phosphor Icons pour un look Android Material / moderne -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    /* Masquer les scrollbars tout en gardant le défilement fluide */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Animation douce des cartes */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-card {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased select-none pb-24">
+
+  <!-- Conteneur Principal Mobile-First centré (simule parfaitement l'écran Android sur desktop) -->
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-xl relative flex flex-col">
+    
+    <!-- EN-TÊTE ANDROID MATERIAL 3 -->
+    <header class="sticky top-0 z-30 bg-emerald-600 text-white px-4 pt-3 pb-3.5 rounded-b-3xl shadow-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center text-2xl shadow-inner">
+            🚗
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-extrabold text-lg tracking-tight leading-none">Covouat’🚗</h1>
+              <span id="header-role-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 shadow-sm">
+                Gestionnaire
+              </span>
+            </div>
+            <p id="header-group-name" class="text-xs text-emerald-100 font-medium mt-0.5 truncate max-w-[190px]">
+              Team Bureau & Co
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Bouton Installation Android PWA -->
+          <button id="btn-install-pwa" onclick="openInstallModal()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-white flex items-center gap-1 text-xs font-semibold" title="Installer sur Android">
+            <i class="ph-bold ph-device-mobile-camera text-base"></i>
+            <span class="hidden sm:inline">Installer</span>
+          </button>
+          <!-- Toggle Mode Gestionnaire -->
+          <button id="btn-toggle-manager" onclick="toggleManagerMode()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition text-white" title="Activer/Désactiver le mode Gestionnaire">
+            <i id="icon-manager-lock" class="ph-bold ph-shield-check text-lg text-amber-300"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BANDEAU MODE GESTIONNAIRE ACTIF (si édition du passé possible) -->
+    <div id="manager-banner" class="mx-4 mt-3 px-3.5 py-2 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between text-xs text-amber-900 shadow-sm">
+      <div class="flex items-center gap-2">
+        <i class="ph-fill ph-crown text-amber-500 text-base shrink-0"></i>
+        <span><strong>Mode Gestionnaire :</strong> Vous pouvez modifier les choix futurs <em>et passés</em> de chacun.</span>
+      </div>
+    </div>
+
+    <!-- CONTENU DYNAMIQUE DES ONGLETS -->
+    <main id="main-content" class="flex-1 px-4 pt-3 pb-6 space-y-4">
+      <!-- Injecté dynamiquement via JS -->
+    </main>
+
+    <!-- TOAST NOTIFICATION (Remplace alert()) -->
+    <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- BARRE DE NAVIGATION INFÉRIEURE STYLE ANDROID -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 py-1.5 z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <div class="grid grid-cols-3 gap-1">
+        <button onclick="switchTab('week')" id="nav-week" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition-all text-emerald-600 bg-emerald-50 font-semibold">
+          <i class="ph-fill ph-calendar-check text-xl mb-0.5"></i>
+          <span class="text-[11px]">Semaine</span>
+        </button>
+        <button onclick="switchTab('points')" id="nav-points" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition-all text-slate-500 hover:bg-slate-100 font-medium">
+          <i class="ph-bold ph-scales text-xl mb-0.5"></i>
+          <span class="text-[11px]">Compteurs 12pts</span>
+        </button>
+        <button onclick="switchTab('group')" id="nav-group" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition-all text-slate-500 hover:bg-slate-100 font-medium">
+          <i class="ph-bold ph-whatsapp-logo text-xl mb-0.5"></i>
+          <span class="text-[11px]">Groupe & WA</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODALE INSTALLATION ANDROID / PWA -->
+  <div id="modal-install" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-card">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📲</span>
+          <h3 class="font-bold text-lg text-slate-900">Installer Covouat’🚗 sur Android</h3>
+        </div>
+        <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">
+        Utilisez <strong>Covouat’🚗</strong> comme une véritable application Android plein écran directement depuis votre écran d'accueil :
+      </p>
+      <ol class="space-y-2.5 text-sm text-slate-700 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 mb-4">
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span>Ouvrez cette page dans <strong>Google Chrome</strong> sur votre smartphone Android.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>Appuyez sur le menu <strong>⋮</strong> (3 points en haut à droite).</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span>Sélectionnez <strong>« Ajouter à l'écran d'accueil »</strong> ou <strong>« Installer l'application »</strong>.</span>
+        </li>
+      </ol>
+      <div id="native-install-zone" class="hidden mb-3">
+        <button onclick="triggerNativePWAInstall()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow-md flex items-center justify-center gap-2">
+          <i class="ph-bold ph-download-simple text-lg"></i>
+          Installer maintenant en 1 clic
+        </button>
+      </div>
+      <button onclick="closeInstallModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-2xl transition">
+        J'ai compris
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE CONFIRMATION RÉINITIALISATION -->
+  <div id="modal-reset" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl animate-card">
+      <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-2xl mb-3">
+        <i class="ph-bold ph-warning-circle"></i>
+      </div>
+      <h3 class="font-bold text-lg text-slate-900 mb-1">Réinitialiser les données ?</h3>
+      <p class="text-sm text-slate-600 mb-4">
+        Tous les membres reviendront à <strong>12 points</strong> et les données de démonstration seront restaurées.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeResetModal()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-2xl">
+          Annuler
+        </button>
+        <button onclick="confirmResetDemo()" class="py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-2xl shadow-sm">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ARCHITECTURE & LOGIQUE MÉTIER DE COVOUAT'🚗
+     * ============================================================================
+     * - Capital initial : 12 points par membre.
+     * - Semaine Paire : Lundi à Vendredi (5 jours).
+     * - Semaine Impaire : Lundi à Jeudi (4 jours).
+     * - Choix possibles : 'travail' (🏢), 'reunion' (🤝), 'absent' (🏠).
+     * - Séparation des voitures : Les personnes en 'travail' roulent ensemble,
+     *   les personnes en 'reunion' roulent ensemble dans une autre voiture.
+     * - Calcul des points par voiture :
+     *     * 1 personne seule dans sa catégorie -> 0 pt (roule seule).
+     *     * N personnes (N >= 2) -> Le membre ayant le score cumulé le plus BAS
+     *       au début de la journée est désigné CONDUCTEUR (+(N-1) points).
+     *       Les (N-1) autres sont PASSAGERS (-1 point chacun).
+     * - Recalcul chronologique intégral : À chaque modification (passée ou future),
+     *   le moteur rejoue toutes les semaines depuis l'origine dans l'ordre
+     *   chronologique pour garantir une équité mathématique parfaite.
+     */
+
+    // --- 1. CONFIGURATION PWA DYNAMIQUE (Manifest JSON via Blob) ---
+    (function setupPWAManifest() {
+      const manifest = {
+        name: "Covouat’🚗 - Covoiturage Équitable",
+        short_name: "Covouat’🚗",
+        description: "Gestion équitable de covoiturage à 12 points avec intégration WhatsApp",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#f8fafc",
+        theme_color: "#059669",
+        orientation: "portrait",
+        icons: [
+          {
+            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='44' fill='%23059669'/><text x='96' y='130' font-size='108' text-anchor='middle'>🚗</text></svg>",
+            sizes: "192x192",
+            type: "image/svg+xml"
+          },
+          {
+            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%23059669'/><text x='256' y='345' font-size='280' text-anchor='middle'>🚗</text></svg>",
+            sizes: "512x512",
+            type: "image/svg+xml"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestURL = URL.createObjectURL(blob);
+      document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+    })();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const zone = document.getElementById('native-install-zone');
+      if (zone) zone.classList.remove('hidden');
+    });
+
+    function triggerNativePWAInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          closeInstallModal();
+        });
+      }
+    }
+
+    // --- 2. UTILITAIRES DE DATES & SEMAINES ISO (PAIRE / IMPAIRE) ---
+    function getMondayOfWeek(date) {
+      const d = new Date(date);
+      d.setHours(12, 0, 0, 0);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(d.setDate(diff));
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function formatISODate(date) {
+      const d = new Date(date);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatShortDateFR(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}`;
+    }
+
+    function getISOWeekNumber(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    function getWeekKeyFromMonday(mondayDate) {
+      return formatISODate(mondayDate);
+    }
+
+    /**
+     * Retourne les jours actifs d'une semaine donnée selon sa parité :
+     * - Semaine PAIRE : Lundi, Mardi, Mercredi, Jeudi, Vendredi (5 jours)
+     * - Semaine IMPAIRE : Lundi, Mardi, Mercredi, Jeudi (4 jours)
+     */
+    function getWeekMetadata(mondayDate) {
+      const weekNumber = getISOWeekNumber(mondayDate);
+      const isEven = weekNumber % 2 === 0;
+      const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+      const shortNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
+      const numDays = isEven ? 5 : 4;
+
+      const days = [];
+      for (let i = 0; i < numDays; i++) {
+        const current = addDays(mondayDate, i);
+        days.push({
+          index: i,
+          date: formatISODate(current),
+          label: dayNames[i],
+          shortLabel: shortNames[i],
+          displayDate: formatShortDateFR(formatISODate(current))
+        });
+      }
+
+      return {
+        weekKey: getWeekKeyFromMonday(mondayDate),
+        mondayDate,
+        weekNumber,
+        isEven,
+        parityLabel: isEven ? 'Semaine Paire (Lun → Ven)' : 'Semaine Impaire (Lun → Jeu)',
+        days
+      };
+    }
+
+    function getNextSaturdayMorning() {
+      const now = new Date();
+      const day = now.getDay(); // 0 = Dim, 6 = Sam
+      let daysUntilSat = (6 - day + 7) % 7;
+      if (daysUntilSat === 0 && now.getHours() >= 10) {
+        daysUntilSat = 7;
+      }
+      const nextSat = new Date(now);
+      nextSat.setDate(now.getDate() + daysUntilSat);
+      nextSat.setHours(9, 0, 0, 0);
+      return nextSat;
+    }
+
+    // --- 3. ÉTAT INITIAL & SAUVEGARDE LOCALSTORAGE ---
+    const STORAGE_KEY = 'covouat_app_state_v1';
+    const INITIAL_POINTS = 12;
+
+    function createDefaultState() {
+      const today = new Date();
+      const currentMonday = getMondayOfWeek(today);
+      const prevMonday = addDays(currentMonday, -7);
+      const nextMonday = addDays(currentMonday, 7);
+
+      const prevMeta = getWeekMetadata(prevMonday);
+      const currMeta = getWeekMetadata(currentMonday);
+      const nextMeta = getWeekMetadata(nextMonday);
+
+      const members = [
+        { id: 'm1', name: 'Alex (Moi)', phone: '33612345678', isManager: true },
+        { id: 'm2', name: 'Camille', phone: '33623456789', isManager: false },
+        { id: 'm3', name: 'Mehdi', phone: '33634567890', isManager: false },
+        { id: 'm4', name: 'Sophie', phone: '33645678901', isManager: false }
+      ];
+
+      // Pré-remplissage réaliste pour la semaine passée et la semaine en cours
+      const choices = {};
+      
+      // Semaine passée (complète)
+      prevMeta.days.forEach((d, idx) => {
+        choices[d.date] = {
+          m1: idx === 2 ? 'reunion' : 'travail',
+          m2: idx === 2 ? 'reunion' : 'travail',
+          m3: idx === 1 ? 'absent' : 'travail',
+          m4: 'travail'
+        };
+      });
+
+      // Semaine en cours (tout le monde a répondu pour démontrer la génération immédiate du planning)
+      currMeta.days.forEach((d, idx) => {
+        choices[d.date] = {
+          m1: idx === 3 ? 'reunion' : 'travail',
+          m2: idx === 3 ? 'reunion' : (idx === 1 ? 'absent' : 'travail'),
+          m3: 'travail',
+          m4: idx === 2 ? 'absent' : 'travail'
+        };
+      });
+
+      // Semaine prochaine (en cours de saisie : 3 membres sur 4 ont répondu)
+      nextMeta.days.forEach((d, idx) => {
+        choices[d.date] = {
+          m1: 'travail',
+          m2: idx === 0 ? 'reunion' : 'travail',
+          m3: idx === 0 ? 'reunion' : 'travail',
+          m4: null // En attente de réponse de Sophie
+        };
+      });
+
+      return {
+        groupName: 'Team Bureau & Co',
+        saturdayReminderTime: '09:00',
+        isManagerMode: true,
+        activeTab: 'week',
+        selectedMondayStr: formatISODate(currentMonday),
+        selectedMemberForInput: 'm1',
+        members,
+        choices, // { 'YYYY-MM-DD': { memberId: 'travail' | 'reunion' | 'absent' | null } }
+        auditLog: [
+          {
+            id: 'log1',
+            timestamp: 'Aujourd’hui, 08:30',
+            text: 'Groupe "Team Bureau & Co" initialisé avec 12 points par personne.'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.members) && parsed.members.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Erreur lecture localStorage:', e);
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Erreur sauvegarde localStorage:', e);
+      }
+    }
+
+    // --- 4. MOTEUR DE CALCUL ÉQUITABLE À 12 POINTS ---
+    /**
+     * Calcule chronologiquement tous les trajets, conducteurs et soldes de points
+     * depuis la première date enregistrée jusqu'à la dernière.
+     */
+    function computeFullScheduleAndBalances() {
+      // Initialiser chaque membre à 12 points
+      const balances = {};
+      state.members.forEach(m => {
+        balances[m.id] = INITIAL_POINTS;
+      });
+
+      // Récupérer toutes les dates triées chronologiquement
+      const allDates = Object.keys(state.choices).sort();
+      const dayPlans = {}; // dateStr -> plan détaillé du jour
+      const historyEvents = [];
+
+      allDates.forEach(dateStr => {
+        // Vérifier si la date correspond à un jour actif (Lun-Ven paire, Lun-Jeu impaire)
+        const dObj = new Date(dateStr + 'T12:00:00');
+        const weekNum = getISOWeekNumber(dObj);
+        const isEven = weekNum % 2 === 0;
+        const jsDay = dObj.getDay(); // 1=Lun .. 5=Ven
+        const isActiveDay = isEven ? (jsDay >= 1 && jsDay <= 5) : (jsDay >= 1 && jsDay <= 4);
+
+        const dayChoices = state.choices[dateStr] || {};
+        const travailMembers = [];
+        const reunionMembers = [];
+        const absentMembers = [];
+        const pendingMembers = [];
+
+        state.members.forEach(m => {
+          const c = dayChoices[m.id];
+          if (c === 'travail') travailMembers.push(m);
+          else if (c === 'reunion') reunionMembers.push(m);
+          else if (c === 'absent') absentMembers.push(m);
+          else pendingMembers.push(m);
+        });
+
+        const cars = [];
+        const pointDeltas = {};
+        state.members.forEach(m => pointDeltas[m.id] = 0);
+
+        if (isActiveDay) {
+          // Fonction interne pour former une voiture pour une catégorie ('Travail' ou 'Réunion')
+          const assignCarForCategory = (categoryName, categoryKey, groupMembers) => {
+            if (groupMembers.length === 0) return;
+
+            if (groupMembers.length === 1) {
+              const solo = groupMembers[0];
+              cars.push({
+                category: categoryName,
+                categoryKey,
+                type: 'solo',
+                driver: solo,
+                passengers: [],
+                driverGain: 0
+              });
+            } else {
+              // Trier par score actuel croissant (celui qui a le moins de points conduit)
+              // En cas d'égalité stricte, l'ordre dans la liste des membres départage
+              const sorted = [...groupMembers].sort((a, b) => {
+                const diff = balances[a.id] - balances[b.id];
+                if (diff !== 0) return diff;
+                return state.members.findIndex(x => x.id === a.id) - state.members.findIndex(x => x.id === b.id);
+              });
+
+              const driver = sorted[0];
+              const passengers = sorted.slice(1);
+              const gain = passengers.length;
+
+              pointDeltas[driver.id] += gain;
+              passengers.forEach(p => {
+                pointDeltas[p.id] -= 1;
+              });
+
+              cars.push({
+                category: categoryName,
+                categoryKey,
+                type: 'carpool',
+                driver,
+                passengers,
+                driverGain: gain
+              });
+            }
+          };
+
+          assignCarForCategory('Travail', 'travail', travailMembers);
+          assignCarForCategory('Réunion', 'reunion', reunionMembers);
+        }
+
+        // Appliquer les deltas aux soldes cumulés
+        const balancesBefore = { ...balances };
+        state.members.forEach(m => {
+          balances[m.id] += pointDeltas[m.id];
+        });
+        const balancesAfter = { ...balances };
+
+        dayPlans[dateStr] = {
+          dateStr,
+          isActiveDay,
+          cars,
+          absentMembers,
+          pendingMembers,
+          pointDeltas,
+          balancesBefore,
+          balancesAfter,
+          isComplete: pendingMembers.length === 0
+        };
+
+        if (isActiveDay && cars.some(c => c.type === 'carpool')) {
+          historyEvents.push({
+            dateStr,
+            cars: cars.filter(c => c.type === 'carpool'),
+            pointDeltas
+          });
+        }
+      });
+
+      return {
+        currentBalances: balances,
+        dayPlans,
+        historyEvents: historyEvents.reverse()
+      };
+    }
+
+    // --- 5. NOTIFICATIONS TOAST & MODALES ---
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-300',
+        info: 'bg-indigo-600 text-white border-indigo-300'
+      };
+      const icons = {
+        success: 'ph-check-circle text-emerald-400',
+        warning: 'ph-warning text-amber-200',
+        info: 'ph-info text-indigo-200'
+      };
+      toast.className = `${colors[type] || colors.success} border-l-4 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-medium animate-card pointer-events-auto`;
+      toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.success} text-lg shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    function openInstallModal() {
+      const m = document.getElementById('modal-install');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeInstallModal() {
+      const m = document.getElementById('modal-install');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('modal-reset');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('modal-reset');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmResetDemo() {
+      state = createDefaultState();
+      saveState();
+      closeResetModal();
+      renderApp();
+      showToast('Application réinitialisée à 12 points par membre !');
+    }
+
+    // --- 6. ACTIONS UTILISATEUR & GESTIONNAIRE ---
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleManagerMode() {
+      state.isManagerMode = !state.isManagerMode;
+      saveState();
+      renderApp();
+      showToast(
+        state.isManagerMode
+          ? 'Mode Gestionnaire activé : édition passée et future déverrouillée.'
+          : 'Mode Membre standard activé (jours passés verrouillés).',
+        state.isManagerMode ? 'success' : 'info'
+      );
+    }
+
+    function changeWeek(offsetWeeks) {
+      const currentMon = new Date(state.selectedMondayStr + 'T12:00:00');
+      const newMon = addDays(currentMon, offsetWeeks * 7);
+      state.selectedMondayStr = formatISODate(newMon);
+      saveState();
+      renderApp();
+    }
+
+    function goToCurrentWeek() {
+      state.selectedMondayStr = formatISODate(getMondayOfWeek(new Date()));
+      saveState();
+      renderApp();
+    }
+
+    function selectMemberForInput(memberId) {
+      state.selectedMemberForInput = memberId;
+      saveState();
+      renderApp();
+    }
+
+    function setMemberDayChoice(dateStr, memberId, choice) {
+      const todayStr = formatISODate(new Date());
+      const isPast = dateStr < todayStr;
+
+      if (isPast && !state.isManagerMode) {
+        showToast('Jour passé verrouillé. Activez le Mode Gestionnaire pour modifier.', 'warning');
+        return;
+      }
+
+      if (!state.choices[dateStr]) {
+        state.choices[dateStr] = {};
+      }
+
+      const oldChoice = state.choices[dateStr][memberId];
+      // Permettre de basculer ou définir le choix
+      state.choices[dateStr][memberId] = choice;
+
+      // Journal d'audit si modification par le gestionnaire sur un jour passé ou pour un autre membre
+      const member = state.members.find(m => m.id === memberId);
+      const labels = { travail: 'Travail 🏢', reunion: 'Réunion 🤝', absent: 'Absent 🏠' };
+      if (isPast && oldChoice !== choice && member) {
+        const nowTime = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        state.auditLog.unshift({
+          id: 'log_' + Date.now(),
+          timestamp: `Aujourd'hui à ${nowTime}`,
+          text: `Gestionnaire : ${member.name} modifié (${labels[oldChoice] || 'Vide'} → ${labels[choice]}) le ${formatShortDateFR(dateStr)}. Points recalculés.`
+        });
+        if (state.auditLog.length > 15) state.auditLog.pop();
+        showToast(`Modifié (${formatShortDateFR(dateStr)}) & points recalculés en cascade !`);
+      }
+
+      saveState();
+      renderApp();
+    }
+
+    function autoFillMissingWeekChoices() {
+      const monday = new Date(state.selectedMondayStr + 'T12:00:00');
+      const weekMeta = getWeekMetadata(monday);
+      let updated = 0;
+
+      weekMeta.days.forEach(d => {
+        if (!state.choices[d.date]) state.choices[d.date] = {};
+        state.members.forEach(m => {
+          if (!state.choices[d.date][m.id]) {
+            state.choices[d.date][m.id] = 'travail';
+            updated++;
+          }
+        });
+      });
+
+      if (updated > 0) {
+        saveState();
+        renderApp();
+        showToast(`${updated} choix manquants complétés sur "Travail" !`);
+      } else {
+        showToast('Tout le monde a déjà répondu pour cette semaine.', 'info');
+      }
+    }
+
+    // --- 7. INTÉGRATION WHATSAPP (INVITATIONS, RAPPEL SAMEDI, PLANNING) ---
+    function openWhatsAppWithText(text, phone = '') {
+      const encoded = encodeURIComponent(text);
+      const cleanPhone = phone.replace(/[^0-9]/g, '');
+      const url = cleanPhone
+        ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encoded}`
+        : `https://api.whatsapp.com/send?text=${encoded}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function inviteMemberWhatsApp(memberId) {
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+      const appUrl = window.location.href.split('#')[0];
+      const message =
+        `Salut ${member.name} ! 👋\n\n` +
+        `Je t'invite dans notre groupe de covoiturage *« ${state.groupName} »* sur *Covouat’🚗* !\n\n` +
+        `⚖️ *Règle équitable à 12 points :*\n` +
+        `• Tout le monde démarre à 12 pts.\n` +
+        `• Passager = -1 pt | Conducteur = +1 pt par passager.\n` +
+        `• Groupes séparés auto entre *Travail 🏢* et *Réunion 🤝*.\n\n` +
+        `👉 Ouvre l'appli et ajoute-la sur ton écran d'accueil Android :\n${appUrl}`;
+
+      openWhatsAppWithText(message, member.phone);
+      showToast(`Invitation WhatsApp prête pour ${member.name} !`);
+    }
+
+    function sendSaturdayReminderWhatsApp() {
+      const nextMon = addDays(getMondayOfWeek(new Date()), 7);
+      const nextMeta = getWeekMetadata(nextMon);
+      const appUrl = window.location.href.split('#')[0];
+
+      const message =
+        `☀️ *RAPPEL SAMEDI MATIN — Covouat’🚗*\n` +
+        `Groupe : *${state.groupName}*\n\n` +
+        `Merci d'indiquer vos choix pour la *Semaine ${nextMeta.weekNumber}* (${nextMeta.isEven ? 'Paire : Lun → Ven' : 'Impaire : Lun → Jeu'}) :\n` +
+        `🏢 *Travail*\n` +
+        `🤝 *Réunion*\n` +
+        `🏠 *Absent*\n\n` +
+        `Dès que tout le monde a répondu, le planning des voitures et conducteurs sera généré automatiquement !\n` +
+        `📲 Accès rapide : ${appUrl}`;
+
+      openWhatsAppWithText(message);
+      showToast('Message de rappel du samedi ouvert dans WhatsApp !');
+    }
+
+    function downloadSaturdayICS() {
+      const nextSat = getNextSaturdayMorning();
+      const pad = n => String(n).padStart(2, '0');
+      const dtStart = `${nextSat.getFullYear()}${pad(nextSat.getMonth() + 1)}${pad(nextSat.getDate())}T090000`;
+      const dtEnd = `${nextSat.getFullYear()}${pad(nextSat.getMonth() + 1)}${pad(nextSat.getDate())}T091500`;
+
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Covouat//FR',
+        'BEGIN:VEVENT',
+        `UID:covouat-sat-${Date.now()}@covouat.app`,
+        `DTSTAMP:${dtStart}`,
+        `DTSTART:${dtStart}`,
+        `DTEND:${dtEnd}`,
+        'RRULE:FREQ=WEEKLY;BYDAY=SA',
+        `SUMMARY:🚗 Covouat’🚗 - Remplir les trajets de la semaine (${state.groupName})`,
+        'DESCRIPTION:Rappel hebdomadaire du samedi matin : indiquer Travail, Réunion ou Absent sur Covouat’🚗 pour générer le planning WhatsApp.',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Rappel_Samedi_Covouat.ics';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Rappel récurrent tous les samedis à 9h téléchargé (.ics) !');
+    }
+
+    function sendWeekScheduleWhatsApp() {
+      const monday = new Date(state.selectedMondayStr + 'T12:00:00');
+      const weekMeta = getWeekMetadata(monday);
+      const { dayPlans, currentBalances } = computeFullScheduleAndBalances();
+
+      let lines = [];
+      lines.push(`🚗 *PLANNING COVOUAT’ — ${state.groupName.toUpperCase()}*`);
+      lines.push(`📅 *Semaine ${weekMeta.weekNumber}* (${weekMeta.isEven ? 'Paire : Lun-Ven' : 'Impaire : Lun-Jeu'})`);
+      lines.push(`────────────────────`);
+
+      weekMeta.days.forEach(day => {
+        const plan = dayPlans[day.date];
+        lines.push(`\n📌 *${day.label} ${day.displayDate}*`);
+
+        if (!plan || plan.cars.length === 0) {
+          lines.push(`   • Aucun covoiturage prévu`);
+        } else {
+          plan.cars.forEach(car => {
+            const icon = car.categoryKey === 'travail' ? '🏢' : '🤝';
+            if (car.type === 'solo') {
+              lines.push(`   ${icon} _${car.category}_ : *${car.driver.name}* roule seul(e) (0 pt)`);
+            } else {
+              const passNames = car.passengers.map(p => p.name).join(', ');
+              lines.push(`   ${icon} *Voiture ${car.category}* :`);
+              lines.push(`      🚘 Conducteur : *${car.driver.name}* (+${car.driverGain} pt${car.driverGain > 1 ? 's' : ''})`);
+              lines.push(`      💺 Passagers : ${passNames} (-1 pt)`);
+            }
+          });
+        }
+
+        if (plan && plan.absentMembers.length > 0) {
+          lines.push(`   🏠 Absent(s) : ${plan.absentMembers.map(m => m.name).join(', ')}`);
+        }
+      });
+
+      lines.push(`\n────────────────────`);
+      lines.push(`⚖️ *COMPTEURS ÉQUITÉ (Base 12 pts) :*`);
+      const sortedMembers = [...state.members].sort((a, b) => currentBalances[a.id] - currentBalances[b.id]);
+      sortedMembers.forEach((m, idx) => {
+        const pts = currentBalances[m.id];
+        const nextBadge = idx === 0 ? ' 👈 _prochain conducteur_' : '';
+        lines.push(`• ${m.name} : *${pts} pts*${nextBadge}`);
+      });
+
+      openWhatsAppWithText(lines.join('\n'));
+      showToast('Planning complet prêt à envoyer sur WhatsApp !');
+    }
+
+    // --- 8. GESTION DES MEMBRES & PARAMÈTRES DU GROUPE ---
+    function updateGroupName(newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      state.groupName = trimmed;
+      saveState();
+      renderHeader();
+      showToast('Nom du groupe mis à jour !');
+    }
+
+    function addNewMember(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('new-member-name');
+      const phoneInput = document.getElementById('new-member-phone');
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
+
+      if (!name) {
+        showToast('Veuillez saisir un prénom.', 'warning');
+        return;
+      }
+
+      const newId = 'm_' + Date.now();
+      state.members.push({
+        id: newId,
+        name,
+        phone,
+        isManager: false
+      });
+
+      nameInput.value = '';
+      phoneInput.value = '';
+      saveState();
+      renderApp();
+      showToast(`${name} ajouté(e) au groupe avec 12 points !`);
+    }
+
+    function removeMember(memberId) {
+      if (state.members.length <= 2) {
+        showToast('Un groupe doit contenir au moins 2 personnes.', 'warning');
+        return;
+      }
+      const member = state.members.find(m => m.id === memberId);
+      if (member && member.isManager) {
+        showToast('Impossible de supprimer le gestionnaire principal.', 'warning');
+        return;
+      }
+      state.members = state.members.filter(m => m.id !== memberId);
+      if (state.selectedMemberForInput === memberId) {
+        state.selectedMemberForInput = state.members[0].id;
+      }
+      saveState();
+      renderApp();
+      showToast('Membre retiré du groupe.');
+    }
+
+    // --- 9. RENDU DE L'INTERFACE (UI) ---
+    function renderHeader() {
+      document.getElementById('header-group-name').textContent = state.groupName;
+      const roleBadge = document.getElementById('header-role-badge');
+      const lockIcon = document.getElementById('icon-manager-lock');
+      const banner = document.getElementById('manager-banner');
+
+      if (state.isManagerMode) {
+        roleBadge.textContent = 'Gestionnaire';
+        roleBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 shadow-sm';
+        lockIcon.className = 'ph-bold ph-shield-check text-lg text-amber-300';
+        banner.classList.remove('hidden');
+      } else {
+        roleBadge.textContent = 'Membre';
+        roleBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white';
+        lockIcon.className = 'ph-bold ph-user text-lg text-white';
+        banner.classList.add('hidden');
+      }
+
+      // Mise à jour barre de navigation
+      ['week', 'points', 'group'].forEach(tab => {
+        const btn = document.getElementById(`nav-${tab}`);
+        if (state.activeTab === tab) {
+          btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition-all text-emerald-700 bg-emerald-50 font-bold shadow-2xs';
+        } else {
+          btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-2xl transition-all text-slate-500 hover:bg-slate-100 font-medium';
+        }
+      });
+    }
+
+    function renderWeekTab() {
+      const monday = new Date(state.selectedMondayStr + 'T12:00:00');
+      const weekMeta = getWeekMetadata(monday);
+      const { dayPlans, currentBalances } = computeFullScheduleAndBalances();
+      const todayStr = formatISODate(new Date());
+      const currentWeekMondayStr = formatISODate(getMondayOfWeek(new Date()));
+      const isCurrentWeek = state.selectedMondayStr === currentWeekMondayStr;
+
+      // Calcul du taux de complétion des réponses pour la semaine sélectionnée
+      let totalSlots = weekMeta.days.length * state.members.length;
+      let filledSlots = 0;
+      const memberCompletion = {};
+      state.members.forEach(m => memberCompletion[m.id] = 0);
+
+      weekMeta.days.forEach(d => {
+        const dc = state.choices[d.date] || {};
+        state.members.forEach(m => {
+          if (dc[m.id]) {
+            filledSlots++;
+            memberCompletion[m.id]++;
+          }
+        });
+      });
+
+      const membersWhoCompleted = state.members.filter(m => memberCompletion[m.id] === weekMeta.days.length).length;
+      const allResponded = filledSlots === totalSlots && totalSlots > 0;
+
+      // S'assurer que le membre sélectionné existe toujours
+      if (!state.members.some(m => m.id === state.selectedMemberForInput)) {
+        state.selectedMemberForInput = state.members[0].id;
+      }
+      const activeMember = state.members.find(m => m.id === state.selectedMemberForInput);
+
+      let html = `
+        <!-- SÉLECTEUR DE SEMAINE & BADGE PAIRE / IMPAIRE -->
+        <section class="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/70 animate-card">
+          <div class="flex items-center justify-between mb-2.5">
+            <button onclick="changeWeek(-1)" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition" aria-label="Semaine précédente">
+              <i class="ph-bold ph-caret-left text-lg"></i>
+            </button>
+
+            <div class="text-center">
+              <div class="flex items-center justify-center gap-1.5">
+                <h2 class="font-extrabold text-base text-slate-900">Semaine ${weekMeta.weekNumber}</h2>
+                ${isCurrentWeek ? '<span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">En cours</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500 font-medium">
+                Du ${weekMeta.days[0].displayDate} au ${weekMeta.days[weekMeta.days.length - 1].displayDate}
+              </p>
+            </div>
+
+            <button onclick="changeWeek(1)" class="w-10 h-10 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition" aria-label="Semaine suivante">
+              <i class="ph-bold ph-caret-right text-lg"></i>
+            </button>
+          </div>
+
+          <!-- Badge Parité de Semaine -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl ${weekMeta.isEven ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/70' : 'bg-purple-50 text-purple-700 border border-purple-200/70'}">
+              <i class="ph-fill ph-calendar-blank"></i>
+              ${weekMeta.parityLabel}
+            </span>
+            ${!isCurrentWeek ? `
+              <button onclick="goToCurrentWeek()" class="text-xs font-semibold text-emerald-600 hover:underline px-2 py-1">
+                Aujourd'hui
+              </button>
+            ` : `
+              <span class="text-[11px] font-semibold text-slate-500">
+                ${membersWhoCompleted}/${state.members.length} prêts
+              </span>
+            `}
+          </div>
+        </section>
+
+        <!-- ÉTAT DES RÉPONSES & ENVOI WHATSAPP -->
+        <section class="rounded-3xl p-4 shadow-xs border transition-all animate-card ${allResponded ? 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white border-emerald-500' : 'bg-white text-slate-800 border-slate-200/70'}">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">${allResponded ? '✅' : '⏳'}</span>
+              <div>
+                <h3 class="font-bold text-sm leading-tight">
+                  ${allResponded ? 'Tout le monde a répondu !' : `Réponses : ${membersWhoCompleted}/${state.members.length} covoitureurs`}
+                </h3>
+                <p class="text-xs ${allResponded ? 'text-emerald-100' : 'text-slate-500'}">
+                  ${allResponded ? 'Le planning équitable est prêt à être partagé.' : 'En attente des choix pour générer les voitures.'}
+                </p>
+              </div>
+            </div>
+            ${!allResponded ? `
+              <button onclick="autoFillMissingWeekChoices()" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl transition shrink-0" title="Compléter les cases vides en Travail">
+                Compléter auto
+              </button>
+            ` : ''}
+          </div>
+
+          <button onclick="sendWeekScheduleWhatsApp()" class="w-full mt-2 py-3 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition ${allResponded ? 'bg-white text-emerald-700 hover:bg-emerald-50' : 'bg-[#25D366] text-white hover:brightness-105'}">
+            <i class="ph-fill ph-whatsapp-logo text-xl"></i>
+            <span>${allResponded ? 'Envoyer le planning sur WhatsApp' : 'Prévisualiser & envoyer sur WhatsApp'}</span>
+          </button>
+        </section>
+
+        <!-- SAISIE DES CHOIX PAR PERSONNE -->
+        <section class="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/70 animate-card">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+              <i class="ph-fill ph-hand-tap text-emerald-600 text-base"></i>
+              Saisir les choix de :
+            </h3>
+            <span class="text-[11px] text-slate-500 font-medium">
+              Solde : <strong class="text-slate-800">${currentBalances[activeMember.id]} pts</strong>
+            </span>
+          </div>
+
+          <!-- Pilules de sélection du membre -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+            ${state.members.map(m => {
+              const isSelected = m.id === activeMember.id;
+              const isDone = memberCompletion[m.id] === weekMeta.days.length;
+              return `
+                <button onclick="selectMemberForInput('${m.id}')" class="shrink-0 px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
+                  isSelected
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }">
+                  <span>${m.name}</span>
+                  ${isDone
+                    ? '<i class="ph-fill ph-check-circle text-emerald-400 text-sm"></i>'
+                    : '<span class="w-2 h-2 rounded-full bg-amber-400"></span>'
+                  }
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Grille des jours de la semaine pour le membre actif -->
+          <div class="space-y-2.5">
+            ${weekMeta.days.map(day => {
+              const currentChoice = (state.choices[day.date] && state.choices[day.date][activeMember.id]) || null;
+              const isPast = day.date < todayStr;
+              const isLocked = isPast && !state.isManagerMode;
+
+              return `
+                <div class="p-2.5 rounded-2xl border ${isPast ? 'bg-slate-50/80 border-slate-200/60' : 'bg-white border-slate-200'} flex items-center justify-between gap-2">
+                  <div class="min-w-[78px]">
+                    <div class="flex items-center gap-1">
+                      <span class="font-bold text-xs text-slate-800">${day.label}</span>
+                      ${isPast ? `<i class="ph-bold ${isLocked ? 'ph-lock-simple text-slate-400' : 'ph-pencil-simple text-amber-500'} text-xs" title="${isLocked ? 'Passé verrouillé' : 'Édition Gestionnaire'}"></i>` : ''}
+                    </div>
+                    <span class="text-[11px] text-slate-400 font-medium">${day.displayDate}</span>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-1.5 flex-1">
+                    <!-- BOUTON TRAVAIL -->
+                    <button onclick="setMemberDayChoice('${day.date}', '${activeMember.id}', 'travail')" ${isLocked ? 'disabled' : ''} class="py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 border transition active:scale-95 ${
+                      currentChoice === 'travail'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                        : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-indigo-50/50'
+                    } ${isLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+                      <span>🏢</span>
+                      <span>Travail</span>
+                    </button>
+
+                    <!-- BOUTON RÉUNION -->
+                    <button onclick="setMemberDayChoice('${day.date}', '${activeMember.id}', 'reunion')" ${isLocked ? 'disabled' : ''} class="py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 border transition active:scale-95 ${
+                      currentChoice === 'reunion'
+                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                        : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-purple-50/50'
+                    } ${isLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+                      <span>🤝</span>
+                      <span>Réunion</span>
+                    </button>
+
+                    <!-- BOUTON ABSENT -->
+                    <button onclick="setMemberDayChoice('${day.date}', '${activeMember.id}', 'absent')" ${isLocked ? 'disabled' : ''} class="py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 border transition active:scale-95 ${
+                      currentChoice === 'absent'
+                        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                        : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-rose-50/50'
+                    } ${isLocked ? 'opacity-60 cursor-not-allowed' : ''}">
+                      <span>🏠</span>
+                      <span>Absent</span>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- PLANNING CALCULÉ & CONSTITUTION DES VOITURES -->
+        <section class="space-y-3 animate-card">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+              <i class="ph-fill ph-car-profile text-emerald-600 text-lg"></i>
+              Constitution des voitures
+            </h3>
+            <span class="text-[11px] text-slate-500">Conducteur = score le plus bas</span>
+          </div>
+
+          ${weekMeta.days.map(day => {
+            const plan = dayPlans[day.date];
+            const isPast = day.date < todayStr;
+            return `
+              <div class="bg-white rounded-3xl p-4 shadow-xs border ${isPast ? 'border-slate-200/60 bg-slate-50/60' : 'border-slate-200/90'}">
+                <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-100">
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-sm text-slate-900">${day.label} ${day.displayDate}</span>
+                    ${isPast ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Passé</span>' : ''}
+                  </div>
+                  ${plan && plan.pendingMembers.length > 0
+                    ? `<span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">${plan.pendingMembers.length} en attente</span>`
+                    : `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Complet</span>`
+                  }
+                </div>
+
+                ${(!plan || plan.cars.length === 0) ? `
+                  <p class="text-xs text-slate-400 italic py-1">Aucun trajet programmé ce jour.</p>
+                ` : `
+                  <div class="space-y-2.5">
+                    ${plan.cars.map(car => {
+                      const isTravail = car.categoryKey === 'travail';
+                      const badgeBg = isTravail ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-purple-50 text-purple-700 border-purple-200';
+                      const icon = isTravail ? '🏢' : '🤝';
+
+                      if (car.type === 'solo') {
+                        return `
+                          <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                              <span class="text-xs font-bold px-2 py-0.5 rounded-lg border ${badgeBg}">${icon} ${car.category}</span>
+                              <span class="text-xs font-semibold text-slate-700">${car.driver.name} <span class="text-slate-400 font-normal">(seul/e)</span></span>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400">0 pt</span>
+                          </div>
+                        `;
+                      }
+
+                      return `
+                        <div class="p-3 rounded-2xl border ${isTravail ? 'bg-indigo-50/30 border-indigo-200/80' : 'bg-purple-50/30 border-purple-200/80'}">
+                          <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg border ${badgeBg}">
+                              ${icon} Voiture ${car.category} (${car.passengers.length + 1} pers.)
+                            </span>
+                          </div>
+                          
+                          <!-- Conducteur -->
+                          <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-emerald-200 shadow-2xs mb-1.5">
+                            <div class="flex items-center gap-2">
+                              <span class="text-base">🚘</span>
+                              <div>
+                                <p class="text-xs font-extrabold text-slate-900">${car.driver.name}</p>
+                                <p class="text-[10px] text-slate-500">Conducteur (${plan.balancesBefore[car.driver.id]} → <strong>${plan.balancesAfter[car.driver.id]} pts</strong>)</p>
+                              </div>
+                            </div>
+                            <span class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">
+                              +${car.driverGain} pt${car.driverGain > 1 ? 's' : ''}
+                            </span>
+                          </div>
+
+                          <!-- Passagers -->
+                          <div class="space-y-1 pl-2">
+                            ${car.passengers.map(p => `
+                              <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-white/70">
+                                <div class="flex items-center gap-1.5 text-slate-700">
+                                  <span>💺</span>
+                                  <span class="font-semibold">${p.name}</span>
+                                  <span class="text-[10px] text-slate-400">(${plan.balancesBefore[p.id]} → ${plan.balancesAfter[p.id]} pts)</span>
+                                </div>
+                                <span class="font-bold text-rose-600">-1 pt</span>
+                              </div>
+                            `).join('')}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+
+                <!-- Absents / En attente -->
+                ${plan && (plan.absentMembers.length > 0 || plan.pendingMembers.length > 0) ? `
+                  <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px]">
+                    ${plan.absentMembers.map(m => `
+                      <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 font-medium">🏠 ${m.name} (Absent)</span>
+                    `).join('')}
+                    ${plan.pendingMembers.map(m => `
+                      <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 font-medium">⏳ ${m.name}</span>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `;
+
+      return html;
+    }
+
+    function renderPointsTab() {
+      const { currentBalances, historyEvents } = computeFullScheduleAndBalances();
+      const sortedMembers = [...state.members].sort((a, b) => currentBalances[a.id] - currentBalances[b.id]);
+      const totalPool = state.members.length * INITIAL_POINTS;
+
+      let html = `
+        <!-- CARTE EXPLICATION SYSTÈME À 12 POINTS -->
+        <section class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-4 shadow-md animate-card">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-extrabold text-base flex items-center gap-2">
+              <span class="text-xl">⚖️</span> Compteur Équité (Base 12 pts)
+            </h2>
+            <span class="text-[11px] font-bold bg-white/15 px-2.5 py-1 rounded-full">
+              Total groupe : ${totalPool} pts
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed mb-3">
+            Chacun démarre à <strong>12 points</strong>. Être passager coûte <strong>-1 pt</strong>, conduire rapporte <strong>+1 pt par passager</strong>. Celui qui a le score le plus bas prend le volant en priorité.
+          </p>
+
+          <!-- Classement des compteurs -->
+          <div class="space-y-2.5">
+            ${sortedMembers.map((m, idx) => {
+              const pts = currentBalances[m.id];
+              const diffFrom12 = pts - INITIAL_POINTS;
+              // Barre visuelle centrée sur 12 points (0 à 24 pts)
+              const pct = Math.max(8, Math.min(96, (pts / 24) * 100));
+              const isNextDriver = idx === 0;
+
+              return `
+                <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-3 border ${isNextDriver ? 'border-amber-400/80' : 'border-white/10'}">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm text-white">${m.name}</span>
+                      ${isNextDriver ? '<span class="text-[10px] font-extrabold bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">Prioritaire volant 🚘</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-semibold ${diffFrom12 > 0 ? 'text-emerald-400' : diffFrom12 < 0 ? 'text-rose-300' : 'text-slate-300'}">
+                        (${diffFrom12 >= 0 ? '+' + diffFrom12 : diffFrom12})
+                      </span>
+                      <span class="text-base font-extrabold text-white">${pts} pts</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden relative">
+                    <!-- Marqueur central 12 pts -->
+                    <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white/40 z-10"></div>
+                    <div class="h-full rounded-full transition-all duration-500 ${pts < 12 ? 'bg-amber-400' : 'bg-emerald-400'}" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- HISTORIQUE CHRONOLOGIQUE DES TRAJETS -->
+        <section class="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/70 animate-card">
+          <h3 class="font-extrabold text-sm text-slate-900 mb-3 flex items-center gap-1.5">
+            <i class="ph-fill ph-clock-counter-clockwise text-emerald-600 text-lg"></i>
+            Historique des trajets partagés
+          </h3>
+
+          ${historyEvents.length === 0 ? `
+            <p class="text-xs text-slate-400 italic">Aucun covoiturage enregistré pour le moment.</p>
+          ` : `
+            <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              ${historyEvents.slice(0, 15).map(ev => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs">
+                  <div class="font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                    <span>📅 ${formatShortDateFR(ev.dateStr)}</span>
+                    <span class="text-[10px] text-slate-400 font-medium">${ev.cars.length} voiture(s)</span>
+                  </div>
+                  <div class="space-y-1">
+                    ${ev.cars.map(c => `
+                      <div class="flex items-center justify-between text-[11px]">
+                        <span>
+                          ${c.categoryKey === 'travail' ? '🏢' : '🤝'} <strong>${c.driver.name}</strong> a conduit ${c.passengers.map(p => p.name).join(', ')}
+                        </span>
+                        <span class="font-bold text-emerald-600">+${c.driverGain} / -1</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      `;
+
+      return html;
+    }
+
+    function renderGroupTab() {
+      const nextSat = getNextSaturdayMorning();
+      const satDateStr = nextSat.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      let html = `
+        <!-- MODULE RAPPEL AUTOMATIQUE DU SAMEDI MATIN -->
+        <section class="bg-gradient-to-br from-[#25D366] to-emerald-700 text-white rounded-3xl p-4 shadow-md animate-card">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shrink-0">
+                ⏰
+              </div>
+              <div>
+                <h2 class="font-extrabold text-base leading-tight">Rappel Samedi Matin</h2>
+                <p class="text-xs text-emerald-50">Prochain : <strong class="capitalize">${satDateStr} à 09h00</strong></p>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-white/90 mb-3 leading-relaxed">
+            Chaque samedi matin, un message invite les membres sur WhatsApp à choisir leur planning (<em>Travail, Réunion, Absent</em>) pour la semaine suivante.
+          </p>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="sendSaturdayReminderWhatsApp()" class="w-full py-2.5 px-3 bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-xs rounded-2xl shadow-sm flex items-center justify-center gap-2 active:scale-98 transition">
+              <i class="ph-fill ph-whatsapp-logo text-lg text-[#25D366]"></i>
+              Envoyer le rappel sur le groupe WhatsApp
+            </button>
+            <button onclick="downloadSaturdayICS()" class="w-full py-2 px-3 bg-black/20 hover:bg-black/30 text-white font-semibold text-xs rounded-2xl flex items-center justify-center gap-1.5 transition">
+              <i class="ph-bold ph-calendar-plus text-base"></i>
+              Programmer l'alarme récurrente Samedi 9h (.ics)
+            </button>
+          </div>
+        </section>
+
+        <!-- GESTION DU GROUPE & INVITATIONS CONTACTS WHATSAPP -->
+        <section class="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/70 animate-card">
+          <h3 class="font-extrabold text-sm text-slate-900 mb-3 flex items-center gap-1.5">
+            <i class="ph-fill ph-users-three text-emerald-600 text-lg"></i>
+            Paramètres du groupe & Invitations
+          </h3>
+
+          <!-- Nom du groupe -->
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Nom du groupe WhatsApp</label>
+            <div class="flex gap-2">
+              <input id="input-group-name" type="text" value="${state.groupName}" class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500" />
+              <button onclick="updateGroupName(document.getElementById('input-group-name').value)" class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-2xl hover:bg-slate-800 transition">
+                OK
+              </button>
+            </div>
+          </div>
+
+          <!-- Liste des membres + bouton Inviter sur WhatsApp -->
+          <div class="space-y-2 mb-4">
+            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">Membres (${state.members.length})</label>
+            ${state.members.map(m => `
+              <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-xs text-slate-900 truncate">${m.name}</span>
+                    ${m.isManager ? '<span class="text-[9px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">Gestionnaire</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-400 truncate">${m.phone ? '+' + m.phone : 'Numéro non renseigné'}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="inviteMemberWhatsApp('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#25D366]/15 text-emerald-800 hover:bg-[#25D366]/25 font-bold text-[11px] flex items-center gap-1 transition" title="Inviter ce contact sur WhatsApp">
+                    <i class="ph-fill ph-whatsapp-logo text-sm text-[#25D366]"></i>
+                    Inviter
+                  </button>
+                  ${!m.isManager ? `
+                    <button onclick="removeMember('${m.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition" title="Retirer du groupe">
+                      <i class="ph-bold ph-trash text-sm"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Ajouter un contact WhatsApp -->
+          <form onsubmit="addNewMember(event)" class="pt-3 border-t border-slate-100 space-y-2">
+            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">Ajouter un contact au groupe</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-member-name" type="text" placeholder="Prénom (ex: Lucas)" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500" required />
+              <input id="new-member-phone" type="tel" placeholder="Tél (ex: 33611223344)" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500" />
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-xs flex items-center justify-center gap-1.5 transition">
+              <i class="ph-bold ph-user-plus text-base"></i>
+              Ajouter & attribuer 12 points
+            </button>
+          </form>
+        </section>
+
+        <!-- PANNEAU GESTIONNAIRE : AUDIT & RÉINITIALISATION -->
+        <section class="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/70 animate-card">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+              <i class="ph-fill ph-shield-star text-amber-500 text-lg"></i>
+              Journal du Gestionnaire
+            </h3>
+            <button onclick="toggleManagerMode()" class="text-xs font-bold px-2.5 py-1 rounded-xl ${state.isManagerMode ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}">
+              ${state.isManagerMode ? 'Mode Actif' : 'Activer'}
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">
+            Permet de corriger les absences ou changements de dernière minute sur les <strong>jours passés</strong> comme sur les <strong>jours à venir</strong> avec recalcul automatique des points.
+          </p>
+
+          <div class="space-y-1.5 max-h-40 overflow-y-auto mb-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/60">
+            ${state.auditLog.map(log => `
+              <div class="text-[11px] text-slate-600 border-b border-slate-200/50 last:border-0 pb-1 last:pb-0">
+                <span class="font-bold text-slate-400">[${log.timestamp}]</span> ${log.text}
+              </div>
+            `).join('')}
+          </div>
+
+          <button onclick="openResetModal()" class="w-full py-2.5 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-semibold text-xs rounded-2xl transition flex items-center justify-center gap-1.5">
+            <i class="ph-bold ph-arrow-counter-clockwise"></i>
+            Réinitialiser la démo (12 pts)
+          </button>
+        </section>
+      `;
+
+      return html;
+    }
+
+    function renderApp() {
+      renderHeader();
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'week') {
+        main.innerHTML = renderWeekTab();
+      } else if (state.activeTab === 'points') {
+        main.innerHTML = renderPointsTab();
+      } else {
+        main.innerHTML = renderGroupTab();
+      }
+    }
+
+    // Lancement initial au chargement de la fenêtre
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
