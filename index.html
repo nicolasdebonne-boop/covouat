@@ -1484,6 +1484,20 @@
                 ${options}
               </select>
             </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-1">
+            <div class="text-xs font-black text-slate-800 pb-1 border-b border-slate-200/70">
+              ${day.name} ${day.shortDate}
+            </div>
+            <div class="divide-y divide-slate-200/50">${membersRows}</div>
+            ${carsOverrideHtml}
+          </div>
+        `;
+      }).join('');
+
       // Liste des membres (avec renommage direct pour le gestionnaire)
       const membersList = document.getElementById('admin-members-list');
       membersList.innerHTML = window.appState.members.map(m => `
